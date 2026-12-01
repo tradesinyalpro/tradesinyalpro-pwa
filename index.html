@@ -7947,10 +7947,18 @@ function grfCiz() {
       ctx.strokeRect(Math.min(xa, xb), Math.min(ya, yb), Math.abs(xb - xa), Math.abs(yb - ya));
     } else if (c.tip === "olcum") {
       var fark = c.p2 - c.p1, yuz = fark / c.p1 * 100, renk = fark >= 0 ? "#4ade80" : "#f87171";
-      ctx.strokeStyle = renk; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]);
-      ctx.beginPath(); ctx.moveTo(xa, ya); ctx.lineTo(xb, yb); ctx.stroke(); ctx.setLineDash([]);
+      // Destek/Direnc sekmesindeki olcum araci gibi: baslangictan bitise renkli KUTU (yukselis yesil, dusus kirmizi)
+      var kx = Math.min(xa, xb), ky = Math.min(ya, yb), kw = Math.abs(xb - xa), kh = Math.abs(yb - ya);
+      ctx.fillStyle = fark >= 0 ? "rgba(74,222,128,0.12)" : "rgba(248,113,113,0.12)";
+      ctx.strokeStyle = renk; ctx.lineWidth = 1;
+      ctx.fillRect(kx, ky, kw, kh); ctx.strokeRect(kx, ky, kw, kh);
       var mumSayisi = Math.round((c.t2 - c.t1) / GRF.step);
-      grfEtiket(ctx, (fark >= 0 ? "+" : "") + yuz.toFixed(2) + "%  ·  " + fiyatEtiketFormatla(Math.abs(fark)) + "  ·  " + Math.abs(mumSayisi) + " mum (" + grfSureYaz(c.t2 - c.t1) + ")", Math.min(Math.max(xb, 8), plotW - 8), yb + (fark >= 0 ? -14 : 14), renk, xb > plotW / 2);
+      var metin = (fark >= 0 ? "+" : "") + yuz.toFixed(2) + "%  (" + (fark >= 0 ? "+" : "") + fiyatEtiketFormatla(Math.abs(fark)).replace(/^-/, "") + ")  ·  " + Math.abs(mumSayisi) + " mum (" + grfSureYaz(c.t2 - c.t1) + ")";
+      ctx.font = "11px sans-serif";
+      var ew = ctx.measureText(metin).width + 8;
+      var ex = Math.max(2, Math.min(kx, plotW - ew - 2));
+      var ey = ky - 13 >= 10 ? ky - 13 : ky + kh + 13;
+      grfEtiket(ctx, metin, ex, ey, renk, false);
     }
   }
   ctx.restore();
