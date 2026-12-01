@@ -1793,7 +1793,7 @@ function olcumDocumentListenerlariKur() {
   document.addEventListener("mouseup", olcumBirakIsle);
 }
 
-function grafikOhlcBilgisiKur(kutuId, chartObj, seriAl) {
+function grafikOhlcBilgisiKur(kutuId, chartObj, seriAl, ekSatirAl) {
   var kutu = document.getElementById(kutuId);
   if (!kutu || kutu.getAttribute("data-ohlc-kuruldu")) return;
   kutu.setAttribute("data-ohlc-kuruldu", "1");
@@ -1839,7 +1839,8 @@ function grafikOhlcBilgisiKur(kutuId, chartObj, seriAl) {
       '<div>Düşük: <span style="color:#f87171;font-weight:600">' + veri.low + '</span></div>' +
       '<div>Kapanış: <span style="color:' + kapanisRenk + ';font-weight:600">' + veri.close + '</span></div>' +
       '<div style="margin-top:3px;padding-top:3px;border-top:1px solid #1e293b">Range: <span style="color:#94a3b8;font-weight:600">%' + araligYuzde.toFixed(2) + '</span></div>' +
-      '<div>Değişim: <span style="color:' + kapanisRenk + ';font-weight:600">' + (govdeYuzde >= 0 ? "+" : "") + '%' + govdeYuzde.toFixed(2) + '</span></div>';
+      '<div>Değişim: <span style="color:' + kapanisRenk + ';font-weight:600">' + (govdeYuzde >= 0 ? "+" : "") + '%' + govdeYuzde.toFixed(2) + '</span></div>' +
+      (ekSatirAl ? (ekSatirAl(param.time) || "") : "");
     bilgiKutusu.style.display = "block";
   });
 }
@@ -6973,7 +6974,7 @@ function grfKurulum() {
   });
   GRF.canvas = document.getElementById("grf-canvas");
   GRF.ctx = GRF.canvas.getContext("2d");
-  try { grafikOhlcBilgisiKur("grf-chart", GRF.chart, function() { return GRF.seri; }); } catch (e) {}
+  try { grafikOhlcBilgisiKur("grf-chart", GRF.chart, function() { return GRF.seri; }, grfRsiSatiri); } catch (e) {}
   GRF.secili = -1;
   // Yakalama katmani SADECE cizim alanini kaplar (fiyat ekseni ve zaman ekseni her zaman grafigin kendisine aittir)
   var c = document.getElementById("grf-yakala");
@@ -7026,6 +7027,13 @@ function grfRsiKurulum() {
     try { GRF.chart.timeScale().setVisibleLogicalRange(r); } catch (e) {}
     GRF.rsiKilit = false;
   });
+  // fare RSI grafiginde gezerken o andaki RSI degerini basliga yaz (cikinca son degere don)
+  GRF.rsiChart.subscribeCrosshairMove(function(param) {
+    grfRsiYaziYaz(param && param.time ? param.time : null);
+  });
+  GRF.chart.subscribeCrosshairMove(function(param) {
+    if (GRF.tam) grfRsiYaziYaz(param && param.time ? param.time : null);
+  });
   // yukseklik degisince (tam ekran, surukleme, telefon donmesi) iki grafigi de yeniden boyutla
   if (window.ResizeObserver) {
     var ro = new ResizeObserver(function() { if (aktifSekme === "grafik") grfBoyutla(); });
@@ -7056,6 +7064,22 @@ function grfRsiKurulum() {
   });
 }
 
+// Fare ile gezilen muma/ana ait RSI degeri (mum bilgi kutusu ve RSI baslik yazisi icin)
+function grfRsiSatiri(t) {
+  var v = GRF.rsiHarita ? GRF.rsiHarita[t] : undefined;
+  if (v === undefined) return "";
+  var renk = v >= 70 ? "#f87171" : (v <= 30 ? "#4ade80" : "#a78bfa");
+  return '<div>RSI 14: <span style="color:' + renk + ';font-weight:600">' + v.toFixed(2) + '</span></div>';
+}
+
+function grfRsiYaziYaz(t) {
+  var y = document.getElementById("grf-rsi-yazi");
+  if (!y) return;
+  var v = (t !== undefined && t !== null && GRF.rsiHarita) ? GRF.rsiHarita[t] : undefined;
+  if (v === undefined) v = GRF.rsiSon;
+  y.textContent = "RSI 14" + ((v === undefined || v === null) ? "" : "  " + v.toFixed(2));
+}
+
 function grfRsiDizisi() {
   var m = GRF.mumlar, n = m.length, i;
   var kazanc = [0], kayip = [0];
@@ -7073,9 +7097,10 @@ function grfRsiGuncelle() {
   var d = grfRsiDizisi();
   GRF.rsiSeri.setData(d);
   var son = null;
-  for (var i = d.length - 1; i >= 0; i--) if (d[i].value !== undefined) { son = d[i].value; break; }
-  var y = document.getElementById("grf-rsi-yazi");
-  if (y) y.textContent = "RSI 14" + (son === null ? "" : "  " + son.toFixed(2));
+  GRF.rsiHarita = {};
+  for (var i = 0; i < d.length; i++) if (d[i].value !== undefined) { GRF.rsiHarita[d[i].time] = d[i].value; son = d[i].value; }
+  GRF.rsiSon = son;
+  grfRsiYaziYaz(null);
   GRF.versiyon++;
 }
 
