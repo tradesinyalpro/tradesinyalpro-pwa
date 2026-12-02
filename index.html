@@ -594,6 +594,10 @@
   <style>
 #grafik.grf-tam{position:fixed;inset:0;z-index:4500;background:#0a0f1e;display:flex!important;flex-direction:column;padding:6px 8px!important;overflow:hidden}
 #grafik.grf-tam .grf-gizle{display:none!important}
+.grf-sadece-tam{display:none}
+#grafik.grf-tam .grf-sadece-tam{display:block}
+#grafik.grf-tam #grf-son-coinler{display:flex}
+#grafik.grf-tam #grf-son-coinler:empty{display:none}
 #grafik.grf-tam #grf-alan{flex:1;min-height:0;display:flex;flex-direction:column}
 #grafik.grf-tam #grf-kutu{height:auto!important;flex:1;min-height:80px}
 #grafik.grf-tam #grf-bolme{display:flex}
@@ -610,11 +614,17 @@
         style="width:100%;background:#0a0f1e;border:1px solid #1e293b;color:#e2e8f0;padding:10px 12px;border-radius:10px;font-size:14px;box-sizing:border-box">
       <div id="grf-arama-sonuc" style="display:none;position:absolute;top:44px;left:0;right:0;max-height:280px;overflow-y:auto;background:#0f1729;border:1px solid #1e293b;border-radius:10px;z-index:50"></div>
     </div>
-    <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:8px">
-      <span id="grf-secili-coin" style="font-weight:700;font-size:16px;color:#e2e8f0">BTCUSDT</span>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;position:relative">
+      <span id="grf-secili-coin" onclick="grfMiniAc()" style="font-weight:700;font-size:16px;color:#e2e8f0">BTCUSDT</span>
+      <span class="grf-sadece-tam" style="position:relative;flex:0 1 170px;min-width:100px">
+        <input id="grf-mini-arama" type="text" placeholder="🔍 Coin ara" autocomplete="off" oninput="grfMiniFiltrele()" onfocus="grfMiniFiltrele()" onkeydown="grfMiniTus(event)" onblur="document.getElementById('grf-mini-sonuc').style.display='none'"
+          style="width:100%;box-sizing:border-box;padding:5px 10px;border-radius:8px;border:1px solid #1e293b;background:#0f1729;color:#e2e8f0;font-size:13px;outline:none">
+        <div id="grf-mini-sonuc" style="display:none;position:absolute;top:32px;left:0;width:200px;max-height:55vh;overflow-y:auto;background:#0f1729;border:1px solid #1e293b;border-radius:10px;z-index:60"></div>
+      </span>
       <span id="grf-bilgi" style="font-size:12.5px;color:#94a3b8;text-align:right"></span>
       <button class="bot-btn" id="grf-tam-btn" onclick="grfTamEkran()" style="flex:none;padding:4px 10px">⛶ Tam ekran</button>
     </div>
+    <div id="grf-son-coinler" class="grf-sadece-tam" style="gap:6px;margin-bottom:6px;overflow-x:auto;white-space:nowrap"></div>
     <div class="bot-filter" id="grf-zaman-alani" style="margin-bottom:8px">
       <button class="bot-btn" onclick="grfZamanSec('5m',this)">5 Dk</button>
       <button class="bot-btn" onclick="grfZamanSec('15m',this)">15 Dk</button>
@@ -6950,6 +6960,7 @@ function grafikSekmeAc() {
   if (!DD_TOP100_YUKLENDI) ddTop100Yukle();
   grfKurulum();
   grfBoyutla();
+  if (!grfSonCoinlerOku().length) grfSonCoinEkle(GRF.coin); else grfSonCoinCiz();
   grfYukle(true);
   if (!GRF.canliSayac) {
     GRF.canliSayac = setInterval(function() { if (aktifSekme === "grafik") grfCanliYenile(); }, 10000);
@@ -7258,8 +7269,71 @@ function grfAramaEnter(e) {
   grfCoinSec(q);
 }
 
+// ---------- Tam ekranda mini coin arama + son bakilan coinler ----------
+function grfEslesenler(q) {
+  q = (q || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (!DD_TOP100_YUKLENDI) ddTop100Yukle();
+  var liste = DD_TOP100.filter(function(s) { return !q || s.indexOf(q) !== -1; });
+  function puan(s) { return s === q + "USDT" ? 0 : (s.indexOf(q) === 0 ? 1 : 2); }
+  liste.sort(function(a, b) { return puan(a) - puan(b); });
+  return liste.slice(0, 40);
+}
+
+function grfMiniAc() {
+  if (!GRF.tam) return;
+  var g = document.getElementById("grf-mini-arama");
+  g.focus(); g.select();
+}
+
+function grfMiniFiltrele() {
+  var g = document.getElementById("grf-mini-arama"), kutu = document.getElementById("grf-mini-sonuc");
+  var liste = grfEslesenler(g.value);
+  if (!liste.length) { kutu.style.display = "none"; return; }
+  kutu.innerHTML = liste.map(function(x, i) {
+    return '<div onmousedown="grfCoinSec(\'' + x + '\')" style="padding:8px 12px;font-size:13px;color:#e2e8f0;cursor:pointer;border-bottom:1px solid #1e293b' + (i === 0 && g.value ? ';background:#1e293b' : '') + '">' + x + '</div>';
+  }).join("");
+  kutu.style.display = "block";
+}
+
+function grfMiniTus(e) {
+  var g = document.getElementById("grf-mini-arama");
+  if (e.key === "Escape") { document.getElementById("grf-mini-sonuc").style.display = "none"; g.blur(); e.stopPropagation(); return; }
+  if (e.key !== "Enter") return;
+  var q = g.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (!q) return;
+  var l = grfEslesenler(q);
+  grfCoinSec(l.length ? l[0] : (/USDT$/.test(q) ? q : q + "USDT"));
+}
+
+function grfSonCoinlerOku() {
+  try { var a = JSON.parse(localStorage.getItem("grf_son_coinler") || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+}
+
+function grfSonCoinEkle(c) {
+  var a = grfSonCoinlerOku().filter(function(x) { return x !== c; });
+  a.unshift(c);
+  a = a.slice(0, 8);
+  try { localStorage.setItem("grf_son_coinler", JSON.stringify(a)); } catch (e) {}
+  grfSonCoinCiz();
+}
+
+function grfSonCoinCiz() {
+  var k = document.getElementById("grf-son-coinler");
+  if (!k) return;
+  k.innerHTML = grfSonCoinlerOku().map(function(c) {
+    var ad = c.replace(/USDT$/, "");
+    var ak = c === GRF.coin;
+    return '<button onclick="grfCoinSec(\'' + c + '\')" style="flex:none;padding:3px 10px;border-radius:14px;border:1px solid ' + (ak ? '#3b82f6' : '#1e293b') + ';background:' + (ak ? '#1e3a8a' : '#0f1729') + ';color:#e2e8f0;font-size:12px;cursor:pointer">' + ad + '</button>';
+  }).join("");
+}
+
 function grfCoinSec(sembol) {
   GRF.coin = sembol;
+  var mg = document.getElementById("grf-mini-arama");
+  if (mg) { mg.value = ""; mg.blur(); }
+  var ms = document.getElementById("grf-mini-sonuc");
+  if (ms) ms.style.display = "none";
+  grfSonCoinEkle(sembol);
   document.getElementById("grf-arama").value = "";
   document.getElementById("grf-arama-sonuc").style.display = "none";
   grfYukle(true);
