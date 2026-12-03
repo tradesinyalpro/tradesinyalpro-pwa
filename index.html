@@ -6942,7 +6942,7 @@ var GRF = {
   bantAcik: true, hedefAcik: false, hedefYon: "long", hacimAcik: false, tabloAcik: true,
   bantlar: [], atr: 0, versiyon: 0, sonImza: "", donguAktif: false, ilk: false, canliSayac: null,
   canvas: null, ctx: null,
-  kanalAdim: 0, limit: 50, sunucuCoin: "", kayitZamani: null, tam: false, rsiChart: null, rsiSeri: null, rsiH: 150, rsiKilit: false
+  funding: null, fundingCoin: "", fundingSayac: 0, kanalAdim: 0, limit: 50, sunucuCoin: "", kayitZamani: null, tam: false, rsiChart: null, rsiSeri: null, rsiH: 150, rsiKilit: false
 };
 var GRF_ADIM = { "5m": 300, "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400, "1w": 604800 };
 var GRF_TR_FARK = 3 * 60 * 60;
@@ -6964,7 +6964,12 @@ function grafikSekmeAc() {
   if (!grfSonCoinlerOku().length) grfSonCoinEkle(GRF.coin); else grfSonCoinCiz();
   grfYukle(true);
   if (!GRF.canliSayac) {
-    GRF.canliSayac = setInterval(function() { if (aktifSekme === "grafik") grfCanliYenile(); }, 10000);
+    GRF.canliSayac = setInterval(function() {
+      if (aktifSekme !== "grafik") return;
+      grfCanliYenile();
+      GRF.fundingSayac++;
+      if (GRF.fundingSayac % 6 === 0) grfFundingCek(GRF.coin);   // yaklasik dakikada bir
+    }, 10000);
   }
   if (!GRF.donguAktif) { GRF.donguAktif = true; requestAnimationFrame(grfDongu); }
 }
@@ -7199,6 +7204,7 @@ function grfYukle(coinDegisti) {
     GRF.seri.setData(GRF.mumlar);
     grfHacimUygula();
     GRF.cizimler = grfCizimYukle();
+    if (coinDegisti || GRF.fundingCoin !== coin) grfFundingCek(coin);
     if (coinDegisti || GRF.sunucuCoin !== coin) { GRF.sunucuCoin = ""; grfSunucudanCek(coin); }
     GRF.gecici = null;
     grfSeciliAyarla(-1);
@@ -7607,13 +7613,44 @@ function grfPlanHesapla() {
     hedefler: [fiyat + isaret * R, fiyat + isaret * R * 2, fiyat + isaret * R * 3] };
 }
 
+// ---------- Funding orani (Binance futures premiumIndex, istek basina 1 agirlik) ----------
+function grfFundingCek(coin) {
+  if (GRF.fundingCoin !== coin) GRF.funding = null;
+  GRF.fundingCoin = coin;
+  var xhr = new XMLHttpRequest();
+  xhr.open("GET", "https://fapi.binance.com/fapi/v1/premiumIndex?symbol=" + encodeURIComponent(coin), true);
+  xhr.onload = function() {
+    if (coin !== GRF.coin || xhr.status !== 200) return;
+    try {
+      var r = JSON.parse(xhr.responseText);
+      var o = parseFloat(r.lastFundingRate), t = parseInt(r.nextFundingTime, 10);
+      if (!isNaN(o)) GRF.funding = { oran: o, sonraki: isNaN(t) ? 0 : t };
+    } catch (e) {}
+    grfBilgiYaz();
+  };
+  xhr.send();
+}
+
+function grfFundingHtml() {
+  var f = GRF.funding;
+  if (!f) return "";
+  var yuzde = f.oran * 100;
+  var renk = yuzde > 0 ? "#4ade80" : (yuzde < 0 ? "#f87171" : "#94a3b8");
+  var kalan = "";
+  if (f.sonraki) {
+    var dk = Math.max(0, Math.floor((f.sonraki - Date.now()) / 60000));
+    kalan = " · " + Math.floor(dk / 60) + "sa " + (dk % 60) + "dk";
+  }
+  return '<div style="font-size:11.5px;color:#94a3b8;margin-top:2px">Funding: <b style="color:' + renk + '">' + (yuzde > 0 ? "+" : "") + yuzde.toFixed(4) + '%</b>' + kalan + '</div>';
+}
+
 function grfBilgiYaz() {
   var b = document.getElementById("grf-bilgi"), hb = document.getElementById("grf-hedef-bilgi");
   if (!b) return;
   var m = GRF.mumlar, n = m.length;
   if (!n) return;
   var son = m[n - 1].close;
-  b.innerHTML = '<b style="color:#e2e8f0;font-size:15px">' + fiyatEtiketFormatla(son) + '</b>';
+  b.innerHTML = '<b style="color:#e2e8f0;font-size:15px">' + fiyatEtiketFormatla(son) + '</b>' + grfFundingHtml();
   if (!hb) return;
   if (!GRF.hedefAcik) { hb.innerHTML = ""; return; }
   var p = grfPlanHesapla();
