@@ -643,6 +643,7 @@
     <div class="bot-filter" id="grf-arac-alani" style="margin-bottom:4px">
       <button class="bot-btn active" data-arac="sec" onclick="grfAracSec('sec',this)">☝ İmleç</button>
       <button class="bot-btn" data-arac="trend" onclick="grfAracSec('trend',this)">📈 Trend</button>
+      <button class="bot-btn" data-arac="kanal" onclick="grfAracSec('kanal',this)">⫽ Kanal</button>
       <button class="bot-btn" data-arac="yatay" onclick="grfAracSec('yatay',this)">➖ Yatay</button>
       <button class="bot-btn" data-arac="dikdortgen" onclick="grfAracSec('dikdortgen',this)">▭ Dikdörtgen</button>
       <button class="bot-btn" data-arac="olcum" onclick="grfAracSec('olcum',this)">📏 Ölçüm</button>
@@ -6941,7 +6942,7 @@ var GRF = {
   bantAcik: true, hedefAcik: false, hedefYon: "long", hacimAcik: false, tabloAcik: true,
   bantlar: [], atr: 0, versiyon: 0, sonImza: "", donguAktif: false, ilk: false, canliSayac: null,
   canvas: null, ctx: null,
-  limit: 50, sunucuCoin: "", kayitZamani: null, tam: false, rsiChart: null, rsiSeri: null, rsiH: 150, rsiKilit: false
+  kanalAdim: 0, limit: 50, sunucuCoin: "", kayitZamani: null, tam: false, rsiChart: null, rsiSeri: null, rsiH: 150, rsiKilit: false
 };
 var GRF_ADIM = { "5m": 300, "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400, "1w": 604800 };
 var GRF_TR_FARK = 3 * 60 * 60;
@@ -7633,6 +7634,7 @@ function grfBilgiYaz() {
 function grfAracSec(a, el) {
   GRF.arac = a;
   GRF.gecici = null;
+  GRF.kanalAdim = 0;
   var b = document.querySelectorAll("#grf-arac-alani .bot-btn[data-arac]");
   for (var i = 0; i < b.length; i++) b[i].classList.toggle("active", b[i].getAttribute("data-arac") === a);
   var aktif = a !== "sec";
@@ -7643,6 +7645,7 @@ function grfAracSec(a, el) {
   var ipucu = {
     sec: "İmleç: sol tuşla tutup kaydırın, tekerlekle yakınlaştırın (fiyat rakamlarının üstünde tekerlek: dikey yakınlaştırma). Bir çizime tıklarsanız seçilir ve silebilirsiniz.",
     trend: "Trend çizgisi: iki nokta için parmağınızı sürükleyin.",
+    kanal: "Kanal: önce ana çizgiyi sürükleyerek çizin, sonra ikinci çizginin geçeceği yere dokunun.",
     yatay: "Yatay çizgi: koymak istediğiniz yere dokunun.",
     dikdortgen: "Dikdörtgen: köşegen boyunca sürükleyin.",
     olcum: "Ölçüm: sürükleyin, fiyat farkı, yüzde ve süre görünür."
@@ -7765,12 +7768,25 @@ function grfNoktaAl(e) {
   return { x: x, y: y, t: GRF.t0 + l * GRF.step, p: p };
 }
 
+function grfKanalDp(n) {
+  var g = GRF.gecici;
+  var dt = g.t2 - g.t1;
+  var cizgi = dt === 0 ? g.p1 : g.p1 + (g.p2 - g.p1) * (n.t - g.t1) / dt;
+  g.dp = n.p - cizgi;
+}
+
 function grfPointerDown(e) {
   if (GRF.arac === "sec") return;
   var n = grfNoktaAl(e);
   if (!n) return;
   e.preventDefault();
   try { GRF.yakala.setPointerCapture(e.pointerId); } catch (x) {}
+  if (GRF.arac === "kanal" && GRF.kanalAdim === 2 && GRF.gecici) {
+    grfKanalDp(n);
+    GRF.surukleme = true;
+    GRF.versiyon++;
+    return;
+  }
   if (GRF.arac === "yatay") {
     if (grfCizimEkle({ tip: "yatay", p1: n.p })) grfCizimKaydet();
     GRF.versiyon++;
@@ -7783,6 +7799,13 @@ function grfPointerDown(e) {
 }
 
 function grfPointerMove(e) {
+  if (GRF.arac === "kanal" && GRF.kanalAdim === 2 && GRF.gecici) {
+    var nk = grfNoktaAl(e);
+    if (!nk) return;
+    grfKanalDp(nk);
+    GRF.versiyon++;
+    return;
+  }
   if (!GRF.surukleme || !GRF.gecici) return;
   var n = grfNoktaAl(e);
   if (!n) return;
@@ -7795,9 +7818,24 @@ function grfPointerUp(e) {
   if (!GRF.surukleme || !GRF.gecici) return;
   GRF.surukleme = false;
   var g = GRF.gecici;
+  if (g.tip === "kanal" && GRF.kanalAdim === 2) {
+    var yb1 = grfY(g.p1), yb2 = grfY(g.p1 + (g.dp || 0));
+    if (yb1 === null || yb2 === null || Math.abs(yb2 - yb1) < 6) return;   // cok yakin: tekrar dokunmasini bekle
+    var ek = grfCizimEkle({ tip: "kanal", t1: g.t1, p1: g.p1, t2: g.t2, p2: g.p2, dp: g.dp });
+    GRF.gecici = null; GRF.kanalAdim = 0;
+    if (ek) grfCizimKaydet();
+    grfAracSec("sec", null);
+    return;
+  }
   var x1 = grfX(g.t1), y1 = grfY(g.p1), x2 = grfX(g.t2), y2 = grfY(g.p2);
   var uzak = (x1 === null || x2 === null || y1 === null || y2 === null) ? 0 : Math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1));
   if (uzak < 8) { GRF.gecici = null; GRF.versiyon++; return; }
+  if (g.tip === "kanal") {
+    g.dp = 0; GRF.kanalAdim = 2; GRF.versiyon++;
+    var ipk = document.getElementById("grf-arac-ipucu");
+    if (ipk) ipk.textContent = "Şimdi ikinci çizginin geçeceği yere dokunun (iptal: Esc veya İmleç).";
+    return;
+  }
   if (g.tip === "olcum") { GRF.versiyon++; return; } // olcum kalici degil, ekranda kalir
   var eklendi = grfCizimEkle(g);
   GRF.gecici = null;
@@ -7822,7 +7860,12 @@ function grfCizimBul(px, py) {
       var x1 = grfX(c.t1), y1 = grfY(c.p1), x2 = grfX(c.t2), y2 = grfY(c.p2);
       if (x1 === null || x2 === null || y1 === null || y2 === null) continue;
       if (c.tip === "trend") d = grfNoktaSegmentUzaklik(px, py, x1, y1, x2, y2);
-      else {
+      else if (c.tip === "kanal") {
+        var k1 = grfY(c.p1 + c.dp), k2 = grfY(c.p2 + c.dp);
+        if (k1 === null || k2 === null) continue;
+        d = Math.min(grfNoktaSegmentUzaklik(px, py, x1, y1, x2, y2), grfNoktaSegmentUzaklik(px, py, x1, k1, x2, k2),
+          grfNoktaSegmentUzaklik(px, py, x1, (y1 + k1) / 2, x2, (y2 + k2) / 2));
+      } else {
         var sol = Math.min(x1, x2), sag = Math.max(x1, x2), ust = Math.min(y1, y2), alt = Math.max(y1, y2);
         if (px >= sol && px <= sag && py >= ust && py <= alt) d = 0;
         else d = Math.min(grfNoktaSegmentUzaklik(px, py, sol, ust, sag, ust), grfNoktaSegmentUzaklik(px, py, sag, ust, sag, alt),
@@ -7866,6 +7909,7 @@ function grfSecimBitir(e) {
 }
 
 function grfTusa(e) {
+  if (aktifSekme === "grafik" && e.key === "Escape" && GRF.kanalAdim === 2) { grfAracSec("sec", null); return; }
   if (aktifSekme === "grafik" && GRF.tam && e.key === "Escape") { grfTamEkran(false); return; }
   if (aktifSekme !== "grafik" || GRF.secili < 0) return;
   var t = e.target && e.target.tagName;
@@ -8015,6 +8059,20 @@ function grfCiz() {
       ctx.beginPath(); ctx.moveTo(xa, ya); ctx.lineTo(xb, yb); ctx.stroke();
       ctx.fillStyle = secT ? "#ffffff" : "#f0b90b";
       ctx.beginPath(); ctx.arc(xa, ya, secT ? 5 : 3, 0, 6.3); ctx.arc(xb, yb, secT ? 5 : 3, 0, 6.3); ctx.fill();
+    } else if (c.tip === "kanal") {
+      var dpv = c.dp || 0, kb1 = grfY(c.p1 + dpv), kb2 = grfY(c.p2 + dpv);
+      if (kb1 === null || kb2 === null) continue;
+      var secK = (i === GRF.secili);
+      ctx.fillStyle = "rgba(34,197,94,0.10)";
+      ctx.beginPath(); ctx.moveTo(xa, ya); ctx.lineTo(xb, yb); ctx.lineTo(xb, kb2); ctx.lineTo(xa, kb1); ctx.closePath(); ctx.fill();
+      ctx.lineWidth = secK ? 3.5 : 1.5; ctx.strokeStyle = "#ef4444";
+      ctx.beginPath(); ctx.moveTo(xa, ya); ctx.lineTo(xb, yb); ctx.moveTo(xa, kb1); ctx.lineTo(xb, kb2); ctx.stroke();
+      ctx.lineWidth = 1.2; ctx.strokeStyle = "#60a5fa"; ctx.setLineDash([6, 4]);
+      ctx.beginPath(); ctx.moveTo(xa, (ya + kb1) / 2); ctx.lineTo(xb, (yb + kb2) / 2); ctx.stroke(); ctx.setLineDash([]);
+      if (secK) {
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath(); ctx.arc(xa, ya, 5, 0, 6.3); ctx.arc(xb, yb, 5, 0, 6.3); ctx.arc(xa, kb1, 5, 0, 6.3); ctx.arc(xb, kb2, 5, 0, 6.3); ctx.fill();
+      }
     } else if (c.tip === "dikdortgen") {
       ctx.fillStyle = "rgba(168,85,247,0.15)"; ctx.strokeStyle = "#a855f7"; ctx.lineWidth = (i === GRF.secili) ? 3.5 : 1.5;
       ctx.fillRect(Math.min(xa, xb), Math.min(ya, yb), Math.abs(xb - xa), Math.abs(yb - ya));
