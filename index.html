@@ -6942,7 +6942,7 @@ var GRF = {
   bantAcik: true, hedefAcik: false, hedefYon: "long", hacimAcik: false, tabloAcik: true,
   bantlar: [], atr: 0, versiyon: 0, sonImza: "", donguAktif: false, ilk: false, canliSayac: null,
   canvas: null, ctx: null,
-  funding: null, fundingCoin: "", fundingSayac: 0, kanalAdim: 0, limit: 50, sunucuCoin: "", kayitZamani: null, tam: false, rsiChart: null, rsiSeri: null, rsiH: 150, rsiKilit: false
+  funding: null, fundingCoin: "", fundingSayac: 0, kanalAdim: 0, limit: 50, sunucuCoin: "", kayitZamani: null, imlec: null, tam: false, rsiChart: null, rsiSeri: null, rsiH: 150, rsiKilit: false
 };
 var GRF_ADIM = { "5m": 300, "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400, "1w": 604800 };
 var GRF_TR_FARK = 3 * 60 * 60;
@@ -6998,6 +6998,7 @@ function grfKurulum() {
   GRF.yakala = c;
   c.addEventListener("pointerdown", grfPointerDown);
   c.addEventListener("pointermove", grfPointerMove);
+  c.addEventListener("pointerleave", function() { if (GRF.imlec) { GRF.imlec = null; GRF.versiyon++; } });
   c.addEventListener("pointerup", grfPointerUp);
   c.addEventListener("pointercancel", grfPointerUp);
   c.addEventListener("wheel", grfTekerlek, { passive: false });
@@ -7836,6 +7837,12 @@ function grfPointerDown(e) {
 }
 
 function grfPointerMove(e) {
+  if (GRF.arac === "olcum" && !GRF.gecici) {
+    var rc = GRF.canvas.getBoundingClientRect();
+    GRF.imlec = { x: e.clientX - rc.left, y: e.clientY - rc.top };
+    GRF.versiyon++;
+    return;
+  }
   if (GRF.arac === "kanal" && GRF.kanalAdim === 2 && GRF.gecici) {
     var nk = grfNoktaAl(e);
     if (!nk) return;
@@ -8128,6 +8135,24 @@ function grfCiz() {
       var ex = Math.max(2, Math.min(kx, plotW - ew - 2));
       var ey = ky - 13 >= 10 ? ky - 13 : ky + kh + 13;
       grfEtiket(ctx, metin, ex, ey, renk, false);
+    }
+  }
+  // Olcum araci seciliyken, baslamadan once imlecin bulundugu fiyat seviyesini goster
+  if (GRF.arac === "olcum" && !GRF.gecici && GRF.imlec) {
+    var ip = GRF.seri.coordinateToPrice(GRF.imlec.y);
+    var sonF = GRF.mumlar.length ? GRF.mumlar[GRF.mumlar.length - 1].close : null;
+    if (ip !== null) {
+      var fy = sonF ? (ip - sonF) / sonF * 100 : 0;
+      var yazi = fiyatEtiketFormatla(ip) + (sonF ? "  (" + (fy >= 0 ? "+" : "") + fy.toFixed(2) + "% son fiyata göre)" : "");
+      var renkI = fy >= 0 ? "#4ade80" : "#f87171";
+      ctx.strokeStyle = "rgba(226,232,240,0.45)"; ctx.lineWidth = 1; ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.moveTo(0, GRF.imlec.y); ctx.lineTo(plotW, GRF.imlec.y); ctx.stroke(); ctx.setLineDash([]);
+      var lx = GRF.imlec.x + 14, ly = GRF.imlec.y - 16;
+      ctx.font = "11px sans-serif";
+      var lw = ctx.measureText(yazi).width + 8;
+      if (lx + lw > plotW - 2) lx = GRF.imlec.x - 14 - lw;
+      if (ly < 10) ly = GRF.imlec.y + 16;
+      grfEtiket(ctx, yazi, lx, ly, renkI, false);
     }
   }
   ctx.restore();
