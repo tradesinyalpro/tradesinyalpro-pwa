@@ -345,6 +345,7 @@
   <div class="tab active" onclick="sekmeAc('sinyaller',this)" data-tam-erisim="1">Veriler</div>
   <div class="tab" onclick="sekmeAc('destekdirenc',this)" data-tam-erisim="1">Destek/Direnç</div>
   <div class="tab" onclick="sekmeAc('grafik',this)" data-tam-erisim="1">Grafik</div>
+  <div class="tab" onclick="sekmeAc('seviye',this)">Seviye Uyarıları</div>
   <div class="tab" onclick="sekmeAc('portfoy',this)" data-tam-erisim="1">Portfoyum</div>
   <div class="tab" onclick="sekmeAc('performans',this)" data-tam-erisim="1">Performans</div>
   <div class="tab" onclick="sekmeAc('coinperformans',this)" data-tam-erisim="1">Coin Performans</div>
@@ -607,6 +608,19 @@
 #grf-bolme span{width:46px;height:4px;border-radius:2px;background:#475569}
 #grf-rsi-kutu{display:none;position:relative;flex:none;overflow:hidden;background:#0a0f1e}
 </style>
+<div id="seviye" style="display:none;padding:8px 12px">
+  <div id="sv-oran" style="margin-bottom:10px"></div>
+  <div id="sv-uye-alani" style="display:none">
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+      <button class="bot-btn active" id="sv-alt-seviyeler" onclick="seviyeAltSec('seviyeler')">Seviyeler</button>
+      <button class="bot-btn" id="sv-alt-kontrol" onclick="seviyeAltSec('kontrol')">Kontrol</button>
+      <button class="bot-btn" id="sv-zil" onclick="seviyeBildirimDegistir()" style="margin-left:auto">🔔 Bildirim: Kapalı</button>
+    </div>
+    <div style="color:#f87171;font-size:12.5px;font-weight:600;margin-bottom:10px">Yatırım tavsiyesi değildir. Bilgilendirme amaçlıdır.</div>
+    <div id="sv-liste"></div>
+  </div>
+  <div id="sv-misafir" style="display:none;color:#94a3b8;font-size:13px;margin-top:6px">Seviye kartlarını görmek için üye olmanız ve onaylı hesapla giriş yapmanız gerekmektedir.</div>
+</div>
 <div id="grafik" style="display:none;padding:8px 12px">
     <div class="grf-gizle" style="position:relative;margin-bottom:10px">
       <input id="grf-arama" type="text" placeholder="Coin ara (örn: BTC, ETH, SOL...) - yazıp Enter'a basın" autocomplete="off"
@@ -806,7 +820,7 @@ var misafirModu = false;
 // Misafir (uye olmayan) ziyaretcinin GERCEK icerikle gorebilecegi sekmeler -
 // geri kalani (Veriler, Destek/Direnç, Piyasa, Analiz, Balina Takip,
 // Haberler, Yonetici) sekmeye tiklandiginda "uye olmanız gerekmektedir" yazisi gosterir.
-var MISAFIR_IZINLI_SEKMELER = ["genelbakis", "portfoy", "performans", "coinperformans", "gecmis", "rapor", "iletisim"];
+var MISAFIR_IZINLI_SEKMELER = ["genelbakis", "seviye", "portfoy", "performans", "coinperformans", "gecmis", "rapor", "iletisim"];
 var sessizSaatBaslangic = null;
 var sessizSaatBitis = null;
 var hesapKalanGun = null;
@@ -6930,6 +6944,121 @@ function sekmeAc(id, el) {
   if (id === "destekdirenc") ddSekmeIlkYukle();
   if (id !== "grafik" && typeof GRF !== "undefined" && GRF.tam) grfTamEkran(false);
   if (id === "grafik") grafikSekmeAc();
+  if (id === "seviye") seviyeSekmeAc();
+}
+
+// ==================== SEVIYE UYARILARI SEKMESI (uyelere acik kart gorunumu) ====================
+// Kartlarda hedef/stop SONUCU hic yazilmaz: kart "Takipte" iken Seviyeler'de, sonuclaninca "Sonuclandi" yazisiyla
+// Kontrol'de (24 saat) durur. Basari orani sunucuda sadece bu sekmenin kendi 7 gunluk sonuclarindan hesaplanir.
+var SV = { alt: "seviyeler", veri: null, sayac: null, bildirim: false };
+
+function seviyeSekmeAc() {
+  seviyeYukle();
+  if (!SV.sayac) {
+    SV.sayac = setInterval(function() { if (aktifSekme === "seviye" && !document.hidden) seviyeYukle(); }, 30000);
+  }
+}
+
+function seviyeOranYaz(oran, yeterli) {
+  var k = document.getElementById("sv-oran");
+  if (!k) return;
+  var deger = (yeterli && oran !== null && oran !== undefined) ? "%" + oran : "Yeterli veri oluşmadı";
+  k.innerHTML = '<div class="stat-card" style="font-size:13.5px">Son 7 gün başarı oranı: <b style="color:#e2e8f0">' + deger + '</b></div>';
+}
+
+function seviyeYukle() {
+  var uye = !misafirModu && !!authToken;
+  document.getElementById("sv-uye-alani").style.display = uye ? "block" : "none";
+  document.getElementById("sv-misafir").style.display = uye ? "none" : "block";
+  var xhr = new XMLHttpRequest();
+  xhr.open("GET", API + (uye ? "/seviye-uyarilari" : "/seviye-uyarilari/oran"), true);
+  if (uye) xhr.setRequestHeader("X-Auth-Token", authToken);
+  xhr.onload = function() {
+    var d;
+    try { d = JSON.parse(xhr.responseText); } catch (e) { return; }
+    if (xhr.status !== 200) {
+      if (uye) {
+        document.getElementById("sv-liste").innerHTML = '<div class="empty">Kartlar alınamadı.</div>';
+        // onay bekleyen hesap vb.: kartlar yerine kilit yazisi
+        document.getElementById("sv-uye-alani").style.display = "none";
+        document.getElementById("sv-misafir").style.display = "block";
+        seviyeOrandanGetir();
+      }
+      return;
+    }
+    seviyeOranYaz(d.oran, d.yeterli);
+    if (uye) {
+      SV.veri = d;
+      SV.bildirim = !!d.bildirim;
+      seviyeZilYaz();
+      seviyeListeCiz();
+    }
+  };
+  xhr.send();
+}
+
+function seviyeOrandanGetir() {
+  var x = new XMLHttpRequest();
+  x.open("GET", API + "/seviye-uyarilari/oran", true);
+  x.onload = function() { try { var d = JSON.parse(x.responseText); seviyeOranYaz(d.oran, d.yeterli); } catch (e) {} };
+  x.send();
+}
+
+function seviyeAltSec(alt) {
+  SV.alt = alt;
+  document.getElementById("sv-alt-seviyeler").classList.toggle("active", alt === "seviyeler");
+  document.getElementById("sv-alt-kontrol").classList.toggle("active", alt === "kontrol");
+  seviyeListeCiz();
+}
+
+function seviyeKartHtml(k, roiEtiket) {
+  var renk = k.destek ? "#4ade80" : "#f87171";
+  var satir = 'style="font-size:13px;line-height:1.7;color:#cbd5e1"';
+  return '<div class="stat-card" style="margin-bottom:8px">' +
+    '<div style="font-weight:700;font-size:15px;color:#e2e8f0;margin-bottom:2px">' + k.sembol + '</div>' +
+    '<div ' + satir + '><b style="color:' + renk + '">' + (k.destek ? "Destek" : "Direnç") + '</b>: ' + k.seviye + '</div>' +
+    '<div ' + satir + '>15 DK RSI: ' + k.rsi + '</div>' +
+    '<div ' + satir + '>' + roiEtiket + ': ' + k.roi + '</div>' +
+    '<div ' + satir + '>Risk seviyesi: ' + k.risk + '</div>' +
+    '<div style="font-size:12.5px;line-height:1.7;color:' + (k.sonuclandi ? '#94a3b8' : '#fbbf24') + ';font-weight:600">' + (k.sonuclandi ? "Sonuçlandı" : "Takipte") + '</div>' +
+    '</div>';
+}
+
+function seviyeListeCiz() {
+  var kutu = document.getElementById("sv-liste");
+  if (!kutu || !SV.veri) return;
+  var liste = SV.alt === "kontrol" ? (SV.veri.kontrol || []) : (SV.veri.seviyeler || []);
+  if (!liste.length) {
+    kutu.innerHTML = '<div class="empty" style="padding:14px 0">' + (SV.alt === "kontrol" ? "Sonuçlanan kart yok." : "Şu an takipte olan seviye yok.") + '</div>';
+    return;
+  }
+  var roi = SV.veri.roi_etiket || "8x kaldıraçta %7 ROI noktası";
+  kutu.innerHTML = liste.map(function(k) { return seviyeKartHtml(k, roi); }).join("");
+}
+
+function seviyeZilYaz() {
+  var z = document.getElementById("sv-zil");
+  if (!z) return;
+  z.textContent = "🔔 Bildirim: " + (SV.bildirim ? "Açık" : "Kapalı");
+  z.classList.toggle("active", SV.bildirim);
+}
+
+function seviyeBildirimDegistir() {
+  var yeni = !SV.bildirim;
+  var xhr = new XMLHttpRequest();
+  xhr.open("POST", API + "/seviye-uyarilari/bildirim", true);
+  xhr.setRequestHeader("Content-Type", "application/json");
+  xhr.setRequestHeader("X-Auth-Token", authToken || "");
+  xhr.onload = function() {
+    if (xhr.status !== 200) { alert("Bildirim tercihi kaydedilemedi."); return; }
+    SV.bildirim = yeni;
+    seviyeZilYaz();
+    // Bu cihazda telefon/tarayici bildirimi henuz acilmadiysa, mevcut bildirim akisini baslat
+    if (yeni && ("Notification" in window) && (Notification.permission !== "granted" || localStorage.getItem("ts_bildirim_acik") !== "1")) {
+      try { bildirimleriAc(); } catch (e) {}
+    }
+  };
+  xhr.send(JSON.stringify({ acik: yeni }));
 }
 
 // ==================== GRAFIK SEKMESI (kendi altyapimiz: bantlar, hedef kutusu, gosterge tablosu, serbest cizim) ====================
@@ -10998,6 +11127,9 @@ function bildirimdenGit(p, deneme) {
     var ddArama = document.getElementById("dd-arama");
     if (ddArama) ddArama.value = "";
     sekmeAc("destekdirenc", ddTab);
+  } else if (p.git === "seviye") {
+    var svTab = sekmeButonuBul("seviye");
+    if (svTab) sekmeAc("seviye", svTab);
   } else if (p.git === "sekme" && /^[a-z]{3,20}$/.test(p.sekme)) {
     var sekmeTab = sekmeButonuBul(p.sekme);
     if (sekmeTab) sekmeAc(p.sekme, sekmeTab);
