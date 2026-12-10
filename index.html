@@ -817,6 +817,8 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
 
 <script>
 var API = "https://abundant-light-production-fb25.up.railway.app";
+// Borsa verisi (Binance) cekilemedigi durumlarda (ornegin "Guvenli Internet" modu baglantiyi kestiginde) HER YERDE ayni mesaj gosterilir.
+var GUVENLI_INTERNET_MESAJI = "Sunucudan cevap alınamadı, güvenli internet modunuzu kontrol ediniz";
 var authToken = null;
 var hesapDurumu = null;
 var misafirModu = false;
@@ -1965,6 +1967,17 @@ function araciToggle(btn, kutuId, aracAdi) {
   if ((yeni !== "trend" && yeni !== "yatay" && yeni !== "fib") && kutu._cizimOnizlemeTemizle) kutu._cizimOnizlemeTemizle();
 }
 
+function aracDugmesiniEsitle(kutu) {
+  var arac = kutu.getAttribute("data-aktif-arac") || "";
+  var cubuk = document.querySelector(".zaman-dilimi-cubugu");
+  if (!cubuk) return;
+  var hepsi = cubuk.querySelectorAll('.cizim-btn[data-arac-tipi="tool"]');
+  for (var i = 0; i < hepsi.length; i++) {
+    var oc = hepsi[i].getAttribute("onclick") || "";
+    hepsi[i].classList.toggle("aktif", !!arac && oc.indexOf(arac + "AraciToggle(") === 0);
+  }
+}
+
 function olcumAraciToggle(btn, kutuId) { araciToggle(btn, kutuId, "olcum"); }
 function trendAraciToggle(btn, kutuId) { araciToggle(btn, kutuId, "trend"); }
 function yatayAraciToggle(btn, kutuId) { araciToggle(btn, kutuId, "yatay"); }
@@ -3053,7 +3066,7 @@ function mumGrafikHucreleriDoldur(sembol) {
   if (kayit && kayit.mumlar) {
     svg = mumSvgOlustur(kayit.mumlar, guncelFiyat, sembol);
   } else if (kayit && !kayit.mumlar && !kayit.yukleniyor) {
-    svg = '<span style="font-size:10px;color:#475569">Grafik alinamadi</span>';
+    svg = '<span style="font-size:10px;color:#475569">' + GUVENLI_INTERNET_MESAJI + '</span>';
   } else {
     svg = '<span style="font-size:10px;color:#475569">Grafik yukleniyor...</span>';
   }
@@ -4326,6 +4339,9 @@ function sinyalleriGoster() {
         if (yeniYerTutucu && yeniYerTutucu.parentNode) {
           yeniYerTutucu.parentNode.replaceChild(korunanGrafikDugumu, yeniYerTutucu);
           kartKutuRef = korunanGrafikDugumu;
+          // Liste yeniden cizilince arac cubugu da yeniden olusur ve arac dugmelerinin "secili" gorunumu
+          // kaybolur; oysa arac (data-aktif-arac) hala acik kalir. Dugmeyi aracin GERCEK durumuna gore geri yukle.
+          aracDugmesiniEsitle(korunanGrafikDugumu);
         }
       }
       kartLwGrafikGuncelle(acikSembol, korunanKartScrollTop);
@@ -4909,7 +4925,7 @@ function replayAc(bot, sembol, acilisZaman) {
   xhr.open("GET", url, true);
   xhr.onload = function() {
     if (!replayState) return; // kullanici bu arada replay'i kapatmis olabilir
-    if (xhr.status !== 200) { document.getElementById("replay-modal").innerHTML = '<div class="empty" style="padding:40px 0;text-align:center">Binance verisi alinamadi</div>'; return; }
+    if (xhr.status !== 200) { document.getElementById("replay-modal").innerHTML = '<div class="empty" style="padding:40px 0;text-align:center">' + GUVENLI_INTERNET_MESAJI + '</div>'; return; }
     var mumlarRaw;
     try { mumlarRaw = JSON.parse(xhr.responseText); } catch (e) { mumlarRaw = null; }
     if (!Array.isArray(mumlarRaw) || mumlarRaw.length === 0) {
@@ -4957,7 +4973,7 @@ function replayAc(bot, sembol, acilisZaman) {
   };
   xhr.onerror = function() {
     if (!replayState) return;
-    document.getElementById("replay-modal").innerHTML = '<div class="empty" style="padding:40px 0;text-align:center">Binance verisi alinamadi</div>';
+    document.getElementById("replay-modal").innerHTML = '<div class="empty" style="padding:40px 0;text-align:center">' + GUVENLI_INTERNET_MESAJI + '</div>';
   };
   xhr.send();
 }
@@ -6899,7 +6915,7 @@ function coinAramaDestekDirencYukle(sembol) {
   xhr.onload = function() {
     if (xhr.status !== 200) { alan.innerHTML = '<div class="empty">Veri alinamadi</div>'; return; }
     var mumlar;
-    try { mumlar = JSON.parse(xhr.responseText); } catch (e) { alan.innerHTML = '<div class="empty">Veri alinamadi</div>'; return; }
+    try { mumlar = JSON.parse(xhr.responseText); } catch (e) { alan.innerHTML = '<div class="empty">' + GUVENLI_INTERNET_MESAJI + '</div>'; return; }
     if (!Array.isArray(mumlar) || mumlar.length === 0) { alan.innerHTML = '<div class="empty">Veri alinamadi</div>'; return; }
     // Destek/Direnç sekmesiyle (ddYukle) AYNI donusum: destekDirencCokluBul
     // ham Binance kline dizisini degil, {acilis,yuksek,dusuk,kapanis,zaman}
@@ -6928,7 +6944,7 @@ function coinAramaDestekDirencYukle(sembol) {
     html += '</div>';
     alan.innerHTML = html;
   };
-  xhr.onerror = function() { alan.innerHTML = '<div class="empty">Sunucuya ulasilamadi</div>'; };
+  xhr.onerror = function() { alan.innerHTML = '<div class="empty">' + GUVENLI_INTERNET_MESAJI + '</div>'; };
   xhr.send();
 }
 
@@ -7344,8 +7360,13 @@ function grfYukle(coinDegisti) {
   xhr.open("GET", "https://fapi.binance.com/fapi/v1/klines?symbol=" + coin + "&interval=" + zaman + "&limit=1000", true);
   xhr.onload = function() {
     if (id !== GRF.istek) return;
-    var ham;
-    try { ham = JSON.parse(xhr.responseText); } catch (e) { ham = null; }
+    var ham, cozumHatasi = false;
+    try { ham = JSON.parse(xhr.responseText); } catch (e) { ham = null; cozumHatasi = true; }
+    if (cozumHatasi) {
+      // 200 donup JSON olmayan cevap = baglanti bir ara sayfaya (ornegin Guvenli Internet engel sayfasi) yonlendirilmis demektir.
+      bilgi.innerHTML = '<span style="color:#f87171">' + GUVENLI_INTERNET_MESAJI + '</span>';
+      return;
+    }
     if (xhr.status !== 200 || !Array.isArray(ham) || ham.length < 30) {
       bilgi.innerHTML = '<span style="color:#f87171">Veri alinamadi (' + coin + '). Coin adini kontrol edin ya da baglantinizi deneyin.</span>';
       return;
@@ -7376,7 +7397,7 @@ function grfYukle(coinDegisti) {
   };
   xhr.onerror = function() {
     if (id !== GRF.istek) return;
-    bilgi.innerHTML = '<span style="color:#f87171">Binance verisine ulasilamadi. Baglantinizi kontrol edin.</span>';
+    bilgi.innerHTML = '<span style="color:#f87171">' + GUVENLI_INTERNET_MESAJI + '</span>';
   };
   xhr.send();
 }
@@ -9414,9 +9435,9 @@ function ddYukle(symbol) {
   var xhr = new XMLHttpRequest();
   xhr.open("GET", klineUrl, true);
   xhr.onload = function() {
-    if (xhr.status !== 200) { bilgiKutu.innerHTML = '<div class="empty">Binance verisi alinamadi</div>'; return; }
+    if (xhr.status !== 200) { bilgiKutu.innerHTML = '<div class="empty">' + GUVENLI_INTERNET_MESAJI + '</div>'; return; }
     var mumlar;
-    try { mumlar = JSON.parse(xhr.responseText); } catch (e) { return; }
+    try { mumlar = JSON.parse(xhr.responseText); } catch (e) { bilgiKutu.innerHTML = '<div class="empty">' + GUVENLI_INTERNET_MESAJI + '</div>'; return; }
     if (!Array.isArray(mumlar) || mumlar.length === 0) { bilgiKutu.innerHTML = '<div class="empty">Veri alinamadi</div>'; return; }
     // Ayni coin/zaman diliminin arka plan yenilemesi ve kullanici grafikle etkilesimdeyse bu turu atla
     if (symbol + "_" + ddSeciliZaman === ddSonCizilenAnahtar && ddEtkilesimAktifMi()) return;
@@ -9535,7 +9556,7 @@ function ddYukle(symbol) {
     xhr2.onerror = function() { bilgiKutu.innerHTML = '<div class="empty">Veri alinamadi</div>'; };
     xhr2.send();
   };
-  xhr.onerror = function() { bilgiKutu.innerHTML = '<div class="empty">Binance verisi alinamadi</div>'; };
+  xhr.onerror = function() { bilgiKutu.innerHTML = '<div class="empty">' + GUVENLI_INTERNET_MESAJI + '</div>'; };
   xhr.send();
 }
 
