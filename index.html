@@ -4278,6 +4278,12 @@ function sinyalleriGoster() {
       html += '</div>';
       html += '</div>';
     }
+    if (hesapDurumu === "admin" && !genisletilmisMi) {
+      var kapAt = '\'' + bot + '\',\'' + s.sembol + '\',\'' + (s.zaman || "") + '\'';
+      html += '<div style="display:flex;gap:6px;margin-top:8px">' +
+        '<button class="bot-btn" style="flex:1;font-size:11.5px" onclick="event.stopPropagation();yoneticiKartKapat(' + kapAt + ',\'tp\')">✅ BAŞARILI kapat</button>' +
+        '<button class="bot-btn" style="flex:1;font-size:11.5px" onclick="event.stopPropagation();yoneticiKartKapat(' + kapAt + ',\'stop\')">🛑 BAŞARISIZ kapat</button></div>';
+    }
     html += '<div class="sig-time">' + (s.zaman || "") + '</div></div>';
   }
   if (hepsi.length === 0) html = '<div class="empty">Su an aktif veri yok</div>';
@@ -8629,6 +8635,21 @@ function srKartListesiCiz() {
       butonlar + '<button ' + btn + ' onclick="srPaylas(' + x.id + ')">📣 Paylaşım metni</button></div>';
   }
   liste.innerHTML = h;
+}
+
+function yoneticiKartKapat(bot, sembol, zaman, islem) {
+  var sonucMetni = islem === "tp" ? "BAŞARILI" : "BAŞARISIZ";
+  if (!confirm("#" + sembol + " kartı " + sonucMetni + " olarak kapatılsın mı?\n\nSayaçlara işlenir, geri alınamaz.")) return;
+  var xhr = new XMLHttpRequest();
+  xhr.open("POST", API + "/admin/sinyal-kapat", true);
+  xhr.setRequestHeader("Content-Type", "application/json");
+  xhr.setRequestHeader("X-Auth-Token", authToken || "");
+  xhr.onload = function() {
+    if (xhr.status !== 200) { alert("Kart kapatılamadı (kod " + xhr.status + ")."); return; }
+    veriYukle();
+  };
+  xhr.onerror = function() { alert("Sunucuya ulaşılamadı."); };
+  xhr.send(JSON.stringify({ bot: bot, sembol: sembol, zaman: zaman, islem: islem }));
 }
 
 function srSayacSifirla(hangisi) {
