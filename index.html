@@ -4737,11 +4737,26 @@ function coinPerformansGoster() {
   xhr.send();
 }
 
+// Gecmis sekmesi: kartlarin hepsini tek seferde cizmek donmaya yol aciyordu.
+// Ilk 50 kart cizilir, "Daha fazla goster" 50 tane daha ekler. HICBIR kayit
+// silinmez ve sayilar (toplam/oran) HER ZAMAN tum kayitlardan hesaplanir.
+var GECMIS_SAYFA_BOYU = 50;
+var gecmisGosterilen = GECMIS_SAYFA_BOYU;
+var gecmisFiltreImzasi = "";
+
+function gecmisDahaFazla() {
+  gecmisGosterilen += GECMIS_SAYFA_BOYU;
+  gecmisGoster();
+}
+
 function gecmisGoster() {
   var aramaEl = document.getElementById("gecmis-arama");
   var arama = aramaEl ? aramaEl.value.trim().toUpperCase() : "";
   var html = "";
   var hepsi = [];
+  // Oda ya da arama degisince liste yine ilk 50 karttan baslasin.
+  var imza = gecmisOdaKategori + "|" + arama;
+  if (imza !== gecmisFiltreImzasi) { gecmisFiltreImzasi = imza; gecmisGosterilen = GECMIS_SAYFA_BOYU; }
   var botlar = Object.keys(tumVeriler);
   for (var b = 0; b < botlar.length; b++) {
     var bot = botlar[b];
@@ -4785,8 +4800,12 @@ function gecmisGoster() {
     html += '</div>';
   }
 
-  for (var k = 0; k < hepsi.length; k++) {
+  var cizilecek = Math.min(hepsi.length, gecmisGosterilen);
+  for (var k = 0; k < cizilecek; k++) {
     html += gecmisKartHtml(hepsi[k].s, hepsi[k].bot);
+  }
+  if (hepsi.length > cizilecek) {
+    html += '<div style="text-align:center;margin:12px 0"><button class="bot-btn" onclick="gecmisDahaFazla()">Daha fazla göster (' + (hepsi.length - cizilecek) + ' kayıt daha)</button></div>';
   }
 
   if (hepsi.length === 0) {
