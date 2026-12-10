@@ -231,6 +231,9 @@
   .sohbet-widget-tab.active { color: #93c5fd; border-bottom-color: #3b82f6; }
   .sohbet-widget-mesajlar { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
   .sohbet-widget-input-alani { display: flex; gap: 8px; padding: 10px; border-top: 1px solid #1e293b; background: #111827; }
+input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+.arama-x{position:absolute;display:none;width:22px;height:22px;line-height:21px;text-align:center;border-radius:50%;cursor:pointer;color:#cbd5e1;background:rgba(148,163,184,0.22);font-size:15px;z-index:5;user-select:none;-webkit-user-select:none}
+.arama-x:hover{background:rgba(148,163,184,0.4)}
 </style>
 </head>
 <body>
@@ -11193,6 +11196,59 @@ if ("serviceWorker" in navigator) {
 
 favoriYukle();
 sayfaBaslat();
+
+// ==================== ARAMA KUTULARI: TEMIZLE (X) ====================
+// Id'sinde "arama" gecen TUM arama kutularina (sinyal-arama haric: onun kendi X'i var) yazi varken
+// sag tarafta bir X cikar; basinca kutudaki yazi silinir ve liste yeniden suzulur.
+function aramaXKur(inp) {
+  if (inp.getAttribute("data-arama-x")) return;
+  var ata = inp.parentElement;
+  if (!ata) return;
+  inp.setAttribute("data-arama-x", "1");
+  if (getComputedStyle(ata).position === "static") ata.style.position = "relative";
+  inp.style.boxSizing = "border-box";
+  inp.style.paddingRight = "32px";
+  var x = document.createElement("span");
+  x.className = "arama-x";
+  x.innerHTML = "&times;";
+  x.title = "Temizle";
+  x.addEventListener("mousedown", function(e) { e.preventDefault(); });
+  x.addEventListener("click", function(e) {
+    e.preventDefault(); e.stopPropagation();
+    var id = inp.id;
+    inp.value = "";
+    inp.dispatchEvent(new Event("input", { bubbles: true }));
+    // Bazi listeler yazi degisince kutuyu yeniden olusturur - guncel kutuyu id ile bul.
+    var guncel = (id && document.getElementById(id)) || inp;
+    try { guncel.focus(); } catch (er) {}
+    aramaXGuncelle(guncel);
+  });
+  inp.insertAdjacentElement("afterend", x);
+  inp.addEventListener("input", function() { aramaXGuncelle(inp); });
+  aramaXGuncelle(inp);
+}
+
+function aramaXGuncelle(inp) {
+  var x = inp.nextElementSibling;
+  if (!x || x.className.indexOf("arama-x") === -1) return;
+  var goster = inp.value !== "" && inp.offsetWidth > 0;
+  x.style.display = goster ? "block" : "none";
+  if (!goster) return;
+  x.style.left = (inp.offsetLeft + inp.offsetWidth - 28) + "px";
+  x.style.top = (inp.offsetTop + (inp.offsetHeight - 22) / 2) + "px";
+}
+
+function aramaXTara() {
+  var liste = document.querySelectorAll('input[id*="arama"]');
+  for (var i = 0; i < liste.length; i++) {
+    if (liste[i].id === "sinyal-arama") continue;
+    aramaXKur(liste[i]);
+    aramaXGuncelle(liste[i]);
+  }
+}
+setInterval(aramaXTara, 400);
+window.addEventListener("resize", aramaXTara);
+aramaXTara();
 </script>
 </body>
 </html>
