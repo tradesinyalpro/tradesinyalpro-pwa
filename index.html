@@ -308,7 +308,15 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
 .yy-alt{flex:0 0 46px;height:46px;display:flex;align-items:center;gap:22px;background:#0a101c;border:1px solid #1e293b;border-radius:14px;padding:0 16px;font-size:15px;font-weight:700}
 .yy-alt-chip{font-size:12px;font-weight:800;color:#1f1300;background:#f59e0b;border-radius:14px;padding:5px 12px;letter-spacing:.5px}
 .yy-alt-it b{color:#e2e8f0}
-.yy-yasal{margin-left:auto;font-size:12px;font-weight:700;color:#94a3b8}
+.yy-yasal{flex:0 0 auto;font-size:12px;font-weight:700;color:#94a3b8;padding-left:14px;border-left:1px solid #1e293b}
+.yy-kay{flex:1 1 0;min-width:0;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent);mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent)}
+.yy-iz{display:inline-flex;align-items:center;white-space:nowrap;will-change:transform;animation:yykay 60s linear infinite}
+.yy-iz>span{flex:0 0 auto}
+.yy-iz .yy-alt-it{margin-right:30px}
+.yy-iz .yy-alt-chip{margin-right:22px}
+.yy-iz .yy-chip-y{background:#34d399}
+.yy-iz .yy-chip-d{background:#fb7185}
+@keyframes yykay{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 </style>
 </head>
 <body>
@@ -11384,7 +11392,10 @@ var YY_BALINA_ESIK = 100000;   // $ - bu tutarin ustundeki spot islemler "balina
 var YY_LIK_ESIK = 30000;       // $ - bundan kucuk likidasyonlar gosterilmez
 var YY_LIK_DEV = 250000;       // $ - bu tutarin ustu "DEV" olarak vurgulanir
 var YY_SATIR_SAYISI = 6;
-var YY = { calisiyor: false, tam: false, soketler: {}, sayaclar: [], t: {}, mum: {}, chart: {}, seri: {}, lik: [], bal: [], piyasa: null, fg: null, baslangic: 0, sonVeri: 0, mumHata: false, gozlemci: null };
+var YY_SERIT_ADET = 5;          // kayan seritte yukselen / dusen coin sayisi
+var YY_SERIT_HACIM_ESIK = 50e6; // $ - 24s hacmi bunun altindaki coinler yukselen/dusen listesine girmez
+var YY_KAYMA_HIZI = 90;         // piksel/saniye
+var YY = { calisiyor: false, tam: false, soketler: {}, sayaclar: [], t: {}, mum: {}, chart: {}, seri: {}, lik: [], bal: [], piyasa: null, fg: null, baslangic: 0, sonVeri: 0, mumHata: false, gozlemci: null, tVeri: false, tYol: 0, kaySig: "", kayZaman: 0, kayListe: false };
 
 function yyFmt(v, kucukHane) {
   if (v === null || v === undefined || isNaN(v)) return "-";
@@ -11465,8 +11476,7 @@ function yyIskeletKur() {
     '<div class="yy-h-sat"><span id="yy-h-al" style="color:#34d399">ALICILAR: -</span><span id="yy-h-sat" style="color:#fb7185">SATICILAR: -</span></div>' +
     '<div class="yy-hacim-bar"><i id="yy-h-bar"></i><em></em></div></div>';
   h += '</div></div>';
-  h += '<div class="yy-alt"><span class="yy-alt-chip">POPÜLER ALTCOİNLER</span>';
-  for (var i = 0; i < YY_ALT.length; i++) h += '<span class="yy-alt-it" id="yy-a-' + YY_ALT[i] + '">' + yyCoin(YY_ALT[i]) + ': -</span>';
+  h += '<div class="yy-alt"><div class="yy-kay"><div class="yy-iz" id="yy-iz"></div></div>';
   h += '<span class="yy-yasal">⚠ YASAL UYARI: Piyasa verileri bilgilendirme amaçlıdır; yatırım tavsiyesi değildir (YTD).</span></div>';
   sahne.innerHTML = h;
 }
@@ -11611,7 +11621,7 @@ function yyBalinaEkle(kaynak, sembol, alis, tutar, zaman) {
 function yyFutures(m) {
   var d = m && m.data;
   if (!d) return;
-  if (Array.isArray(d)) { for (var i = 0; i < d.length; i++) yyFutures({ data: d[i] }); return; }
+  if (Array.isArray(d)) { YY.tVeri = true; for (var i = 0; i < d.length; i++) yyFutures({ data: d[i] }); return; }
   if (d.e === "24hrTicker") {
     YY.t[d.s] = { c: parseFloat(d.c), P: parseFloat(d.P), h: parseFloat(d.h), l: parseFloat(d.l), q: parseFloat(d.q) };
   } else if (d.e === "kline" && d.k) {
@@ -11644,6 +11654,19 @@ function yyBybit(m) {
   }
 }
 
+// Tum vadeli coinlerin 24s ozeti (yukselen/dusen seridi icin). Ayri baglanti: sorun cikarsa ana akisi bozmasin.
+// Once /market yolu denenir; 10 sn icinde veri gelmezse /public yolu denenir.
+function yyTumTickerAc() {
+  var yol = ["market", "public"][YY.tYol] || "market";
+  yySoketAc("T", "wss://fstream.binance.com/" + yol + "/stream?streams=!ticker@arr", yyFutures);
+}
+function yyTumTickerKontrol() {
+  if (YY.tVeri || YY.tYol > 0 || Date.now() - YY.baslangic < 10000) return;
+  var k = YY.soketler["T"];
+  if (k) { if (k.zamanlayici) clearTimeout(k.zamanlayici); if (k.ws) { try { k.ws.onclose = null; k.ws.close(); } catch (e) {} } }
+  YY.tYol = 1; yyTumTickerAc();
+}
+
 function yySoketleriAc() {
   var fAkislar = [];
   var tumu = YY_ANA.concat(YY_ALT), i;
@@ -11652,6 +11675,8 @@ function yySoketleriAc() {
   fAkislar.push("!forceOrder@arr");
   // Binance vadeli akislari artik /market yolundan gelir (eski, yolsuz adres 2026-04-23'te kapatildi)
   yySoketAc("F", "wss://fstream.binance.com/market/stream?streams=" + fAkislar.join("/"), yyFutures);
+
+  yyTumTickerAc();
 
   var sAkislar = [];
   for (i = 0; i < YY_BALINA_COINLER.length; i++) sAkislar.push(YY_BALINA_COINLER[i].toLowerCase() + "@aggTrade");
@@ -11710,6 +11735,51 @@ function yyMiniYaz(id, fiyatMetni, yuzde, kucuk) {
   if (kucuk !== undefined) yyYaz("yy-" + id + "-k", kucuk);
 }
 
+function yyKayItem(sembol) {
+  var t = YY.t[sembol];
+  if (!t) return '<span class="yy-alt-it" data-s="' + sembol + '">' + yyHtmlKacir(yyCoin(sembol)) + ': -</span>';
+  var renk = t.P >= 0 ? "#34d399" : "#fb7185";
+  return '<span class="yy-alt-it" data-s="' + sembol + '">' + yyHtmlKacir(yyCoin(sembol)) + ': <b>$' + yyFmt(t.c) + '</b> <span style="color:' + renk + '">' + (t.P >= 0 ? "▲ +" : "▼ ") + t.P.toFixed(2) + '%</span></span>';
+}
+
+// Altta kayan serit: Populer + En cok yukselenler + En cok dusenler (tek satir, soldan saga akar)
+function yyKayanSerit() {
+  var iz = document.getElementById("yy-iz");
+  if (!iz) return;
+  var simdi = Date.now(), yuk = [], dus = [], s, t, adaylar = [];
+  for (s in YY.t) {
+    if (!/^[A-Z0-9]+USDT$/.test(s)) continue;
+    t = YY.t[s];
+    if (t && t.q >= YY_SERIT_HACIM_ESIK && !isNaN(t.P)) adaylar.push(s);
+  }
+  adaylar.sort(function(x, y) { return YY.t[y].P - YY.t[x].P; });
+  for (var i = 0; i < adaylar.length && yuk.length < YY_SERIT_ADET; i++) if (YY.t[adaylar[i]].P > 0) yuk.push(adaylar[i]);
+  for (var j = adaylar.length - 1; j >= 0 && dus.length < YY_SERIT_ADET; j--) if (YY.t[adaylar[j]].P < 0) dus.push(adaylar[j]);
+  var imza = YY_ALT.concat(yuk.slice().sort(), ["|"], dus.slice().sort()).join(",");
+  var listeVar = yuk.length > 0 || dus.length > 0;
+  // Yeniden kurma: ilk kez, ya da liste degistiyse en az 20 sn aralikla (kayma sirasinda ziplamasin)
+  if (imza !== YY.kaySig && (!YY.kayZaman || (listeVar && !YY.kayListe) || simdi - YY.kayZaman > 20000)) {
+    var parca = '<span class="yy-alt-chip">POPÜLER</span>';
+    for (var a = 0; a < YY_ALT.length; a++) parca += yyKayItem(YY_ALT[a]);
+    if (yuk.length) { parca += '<span class="yy-alt-chip yy-chip-y">🚀 EN ÇOK YÜKSELENLER</span>'; for (var b = 0; b < yuk.length; b++) parca += yyKayItem(yuk[b]); }
+    if (dus.length) { parca += '<span class="yy-alt-chip yy-chip-d">🔻 EN ÇOK DÜŞENLER</span>'; for (var c = 0; c < dus.length; c++) parca += yyKayItem(dus[c]); }
+    parca += '<span style="width:40px"></span>';
+    iz.innerHTML = parca + parca;   // iki kopya: animasyon %50'de basa sarar, kesintisiz doner
+    YY.kaySig = imza; YY.kayZaman = simdi; YY.kayListe = listeVar;
+    var yari = iz.scrollWidth / 2;
+    if (yari > 0) iz.style.animationDuration = Math.max(20, yari / YY_KAYMA_HIZI) + "s";
+  }
+  // Degerler yerinde guncellenir (kayma bozulmaz)
+  var ogeler = iz.querySelectorAll(".yy-alt-it");
+  for (var k = 0; k < ogeler.length; k++) {
+    var e = ogeler[k], yeni = yyKayItem(e.getAttribute("data-s"));
+    if (e.getAttribute("data-h") !== yeni) {
+      var gecici = document.createElement("div"); gecici.innerHTML = yeni;
+      e.innerHTML = gecici.firstChild.innerHTML; e.setAttribute("data-h", yeni);
+    }
+  }
+}
+
 function yyLikSatirlari() {
   var kutu = document.getElementById("yy-lik");
   if (!kutu) return;
@@ -11764,16 +11834,7 @@ function yyCiz() {
     }
   }
 
-  // Altcoin seridi
-  for (i = 0; i < YY_ALT.length; i++) {
-    s = YY_ALT[i]; t = YY.t[s];
-    var e = document.getElementById("yy-a-" + s);
-    if (e && t) {
-      var renk = t.P >= 0 ? "#34d399" : "#fb7185";
-      var yeni = yyCoin(s) + ': <b>$' + yyFmt(t.c) + '</b> <span style="color:' + renk + '">' + (t.P >= 0 ? "+" : "") + t.P.toFixed(2) + '%</span>';
-      if (e.getAttribute("data-h") !== yeni) { e.innerHTML = yeni; e.setAttribute("data-h", yeni); }
-    }
-  }
+  yyKayanSerit();
 
   // Dolar / altin / gumus / petrol
   var p = YY.piyasa || {};
@@ -11816,6 +11877,7 @@ function yyCiz() {
 // Her 5 sn: takilan baglantiyi yeniler, baglanti sorununu gosterir
 function yyBekcisi() {
   if (!YY.calisiyor) return;
+  yyTumTickerKontrol();
   var simdi = Date.now(), ad, kayit;
   for (ad in YY.soketler) {
     kayit = YY.soketler[ad];
@@ -11837,7 +11899,7 @@ function yayinEkraniBaslat() {
   if (!YY || hesapDurumu !== "admin") return;
   if (YY.calisiyor) { yyOlcekle(); return; }
   YY.calisiyor = true; YY.baslangic = Date.now(); YY.mumHata = false;
-  YY.t = {}; YY.mum = {}; YY.chart = {}; YY.seri = {}; YY.lik = []; YY.bal = []; YY.piyasa = null; YY.fg = null;
+  YY.t = {}; YY.mum = {}; YY.chart = {}; YY.seri = {}; YY.lik = []; YY.bal = []; YY.piyasa = null; YY.fg = null; YY.tVeri = false; YY.tYol = 0; YY.kaySig = ""; YY.kayZaman = 0; YY.kayListe = false;
   yyIskeletKur();
   yyOlcekle();
   yyGrafikKur();
