@@ -234,6 +234,81 @@
 input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .arama-x{position:absolute;display:none;width:22px;height:22px;line-height:21px;text-align:center;border-radius:50%;cursor:pointer;color:#cbd5e1;background:rgba(148,163,184,0.22);font-size:15px;z-index:5;user-select:none;-webkit-user-select:none}
 .arama-x:hover{background:rgba(148,163,184,0.4)}
+/* ==================== YAYIN EKRANI (Yonetici > Yayin Ekrani) ==================== */
+#yy-kap{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#04070d;border-radius:12px;border:1px solid #1e293b}
+#yy-kap.yy-tam{position:fixed;inset:0;z-index:99999;width:100vw;height:100vh;aspect-ratio:auto;border-radius:0;border:none}
+#yy-kapat{display:none}
+#yy-kap.yy-tam #yy-kapat{display:block;position:absolute;top:10px;right:14px;z-index:6;opacity:0;background:#1e293b;color:#e2e8f0;border:none;border-radius:8px;padding:6px 12px;font-size:16px;cursor:pointer}
+#yy-kap.yy-tam #yy-kapat:hover{opacity:.9}
+#yy-sahne{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;box-sizing:border-box;padding:22px 24px 16px;background:radial-gradient(1200px 700px at 20% 0%,#0d1526 0%,#060a12 60%,#04070d 100%);color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;gap:14px}
+.yy-ust{height:58px;flex:0 0 58px;display:flex;align-items:center;justify-content:space-between}
+.yy-marka{display:flex;align-items:center;gap:14px}
+.yy-logo{font-size:34px;font-weight:800;letter-spacing:-0.5px}
+.yy-logo b{color:#60a5fa;font-weight:800}
+.yy-canli{font-size:13px;font-weight:800;color:#f87171;background:rgba(248,113,113,0.12);border:1px solid rgba(248,113,113,0.35);border-radius:20px;padding:5px 12px;letter-spacing:1px}
+.yy-baglanti{font-size:13px;font-weight:800;color:#fbbf24;background:rgba(251,191,36,0.12);border:1px solid rgba(251,191,36,0.4);border-radius:20px;padding:5px 12px}
+.yy-fg{display:flex;align-items:center;gap:12px;background:#0b1220;border:1px solid #1e293b;border-radius:30px;padding:10px 20px;font-size:15px;font-weight:700}
+.yy-fg-et{color:#94a3b8;letter-spacing:.5px}
+.yy-fg-bar{width:120px;height:8px;border-radius:5px;background:#1e293b;overflow:hidden;display:inline-block}
+.yy-fg-bar i{display:block;height:100%;width:0;border-radius:5px;background:#94a3b8}
+.yy-saat{display:flex;align-items:center;gap:14px;background:#0b1220;border:1px solid #1e293b;border-radius:30px;padding:10px 22px;font-size:17px;color:#94a3b8}
+.yy-saat b{color:#e2e8f0;font-size:20px}
+.yy-orta{flex:1;display:flex;gap:20px;min-height:0}
+.yy-kart{flex:0 0 604px;width:604px;display:flex;flex-direction:column;border-radius:26px;padding:24px 26px 18px;box-sizing:border-box;min-height:0}
+.yy-btc{background:linear-gradient(180deg,#1b1208 0%,#0b0d14 55%);border:1px solid rgba(251,146,60,0.28)}
+.yy-eth{background:linear-gradient(180deg,#0f1530 0%,#0a0d18 55%);border:1px solid rgba(129,140,248,0.30)}
+.yy-k-ust{display:flex;align-items:center;gap:12px}
+.yy-ikon{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;color:#fff}
+.yy-btc .yy-ikon{background:#f59e0b}
+.yy-eth .yy-ikon{background:#6366f1}
+.yy-ad{font-size:34px;font-weight:800;letter-spacing:-.5px}
+.yy-chip{font-size:12px;font-weight:700;color:#cbd5e1;background:rgba(148,163,184,0.18);border-radius:14px;padding:4px 10px}
+.yy-yuzde{margin-left:auto;font-size:30px;font-weight:800;border-radius:16px;padding:6px 16px}
+.yy-yuzde.yy-ar{color:#34d399;background:rgba(52,211,153,0.14)}
+.yy-yuzde.yy-az{color:#fb7185;background:rgba(251,113,133,0.14)}
+.yy-fiyat{font-size:88px;line-height:1.1;font-weight:800;letter-spacing:-2px;margin:10px 0 6px}
+.yy-fiyat.yy-ar{color:#34d399}
+.yy-fiyat.yy-az{color:#fb7185}
+.yy-stats{display:flex;justify-content:space-between;gap:10px;margin-bottom:10px}
+.yy-stat span{display:block;font-size:12px;font-weight:700;color:#94a3b8;letter-spacing:.8px}
+.yy-stat b{display:block;font-size:24px;font-weight:800;margin-top:2px}
+.yy-grafik{flex:1;min-height:0;position:relative}
+.yy-sag{flex:1;display:flex;flex-direction:column;gap:12px;min-width:0}
+.yy-doviz{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:0 0 auto}
+.yy-mini{border-radius:16px;padding:10px 16px;height:78px;box-sizing:border-box;border:1px solid rgba(148,163,184,0.2)}
+.yy-mini-ust{display:flex;justify-content:space-between;font-size:12px;font-weight:800;letter-spacing:.8px}
+.yy-mini-ust small{font-size:11px;font-weight:700;opacity:.7}
+.yy-mini-alt{display:flex;align-items:baseline;gap:10px;margin-top:4px}
+.yy-mini-alt b{font-size:32px;font-weight:800}
+.yy-mini-alt span{font-size:14px;font-weight:700}
+.yy-m-dolar{background:linear-gradient(135deg,#0e3b34,#0a1f24);color:#5eead4}
+.yy-m-tether{background:linear-gradient(135deg,#0f2a5c,#0a1430);color:#7dd3fc}
+.yy-m-altin{background:linear-gradient(135deg,#3b2a0a,#1c1408);color:#fbbf24}
+.yy-m-gumus{background:linear-gradient(135deg,#27303f,#141922);color:#cbd5e1}
+.yy-m-brent{background:linear-gradient(135deg,#4a1b2c,#1d0c14);color:#fda4af}
+.yy-m-wti{background:linear-gradient(135deg,#3a1a4a,#170c20);color:#e9a8ff}
+.yy-mini-alt b{color:#f8fafc}
+.yy-ar-m{color:#34d399}.yy-az-m{color:#fb7185}
+.yy-panel{background:#0a101c;border:1px solid #1e293b;border-radius:20px;padding:12px 16px;box-sizing:border-box;display:flex;flex-direction:column}
+.yy-p-baslik{display:flex;justify-content:space-between;align-items:center;font-size:17px;font-weight:800;margin-bottom:6px}
+.yy-p-baslik small{font-size:11px;font-weight:800;color:#94a3b8;letter-spacing:1px}
+.yy-liste{flex:1;display:flex;flex-direction:column;gap:5px;overflow:hidden}
+.yy-sat{display:flex;align-items:center;gap:10px;height:30px;font-size:14px;font-weight:700;background:#0f1729;border-radius:9px;padding:0 10px}
+.yy-sat.yy-dev{background:rgba(190,24,93,0.22);border:1px solid rgba(244,63,94,0.55)}
+.yy-kaynak{width:68px;font-size:11px;font-weight:800;color:#94a3b8;letter-spacing:.5px}
+.yy-cn{width:46px;font-weight:800;color:#e2e8f0}
+.yy-yon{flex:1}
+.yy-tutar{font-weight:800;color:#fbbf24;min-width:90px;text-align:right}
+.yy-zm{width:70px;text-align:right;font-size:12px;color:#94a3b8;font-weight:600}
+.yy-bos{color:#64748b;font-size:14px;padding:8px 4px}
+.yy-hacim-bar{display:flex;height:16px;border-radius:9px;overflow:hidden;background:#1e293b;margin-top:8px}
+.yy-hacim-bar i{display:block;height:100%;width:50%;background:#34d399;transition:width .4s}
+.yy-hacim-bar em{display:block;height:100%;flex:1;background:#fb7185}
+.yy-h-sat{display:flex;justify-content:space-between;font-size:18px;font-weight:800}
+.yy-alt{flex:0 0 46px;height:46px;display:flex;align-items:center;gap:22px;background:#0a101c;border:1px solid #1e293b;border-radius:14px;padding:0 16px;font-size:15px;font-weight:700}
+.yy-alt-chip{font-size:12px;font-weight:800;color:#1f1300;background:#f59e0b;border-radius:14px;padding:5px 12px;letter-spacing:.5px}
+.yy-alt-it b{color:#e2e8f0}
+.yy-yasal{margin-left:auto;font-size:12px;font-weight:700;color:#94a3b8}
 </style>
 </head>
 <body>
@@ -721,6 +796,16 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
       <button class="bot-btn active" id="yonetici-alt-genel" onclick="yoneticiAltSekmeSec('genel')">Genel</button>
       <button class="bot-btn" id="yonetici-alt-bist" onclick="yoneticiAltSekmeSec('bist')">BIST Analiz</button>
       <button class="bot-btn" id="yonetici-alt-pozisyon" onclick="yoneticiAltSekmeSec('pozisyon')">Pozisyonlar</button>
+      <button class="bot-btn" id="yonetici-alt-yayin" onclick="yoneticiAltSekmeSec('yayin')">Yayın Ekranı</button>
+    </div>
+
+    <div id="yonetici-yayin-icerik" style="display:none">
+      <div class="bot-filter" style="margin-bottom:10px;align-items:center">
+        <button class="bot-btn" onclick="yayinTamEkran(true)">⛶ Tam ekran</button>
+        <span id="yy-durum" style="font-size:12px;font-weight:600;color:#94a3b8">Bağlanıyor...</span>
+      </div>
+      <div id="yy-kap"><button id="yy-kapat" onclick="yayinTamEkran(false)" title="Tam ekrandan çık (Esc)">✕</button><div id="yy-sahne"></div></div>
+      <div style="font-size:11.5px;color:#64748b;margin-top:8px;line-height:1.6">Bu ekran sadece yöneticiye görünür. Yayın programına (OBS) eklemek için tarayıcı kaynağına <b style="color:#94a3b8">https://tradesinyal.pro/?git=yayin</b> adresini yazın, bir kez giriş yapın; sayfa doğrudan tam ekran açılır. Tam ekrandan çıkmak için Esc tuşu ya da sağ üst köşe.</div>
     </div>
 
     <div id="yonetici-genel-icerik">
@@ -3450,11 +3535,15 @@ function yoneticiAltSekmeSec(tip) {
   document.getElementById("yonetici-alt-genel").classList.toggle("active", tip === "genel");
   document.getElementById("yonetici-alt-bist").classList.toggle("active", tip === "bist");
   document.getElementById("yonetici-alt-pozisyon").classList.toggle("active", tip === "pozisyon");
+  document.getElementById("yonetici-alt-yayin").classList.toggle("active", tip === "yayin");
   document.getElementById("yonetici-pozisyon-icerik").style.display = tip === "pozisyon" ? "" : "none";
   document.getElementById("yonetici-genel-icerik").style.display = tip === "genel" ? "" : "none";
   document.getElementById("yonetici-bist-icerik").style.display = tip === "bist" ? "" : "none";
+  document.getElementById("yonetici-yayin-icerik").style.display = tip === "yayin" ? "" : "none";
+  if (tip !== "yayin") yayinEkraniDurdur();
   if (tip === "bist") yoneticiBistAnalizGoster();
   else if (tip === "pozisyon") srKayitlariGoster();
+  else if (tip === "yayin") yayinEkraniBaslat();
   else { srDurumGoster(); botDurumuGoster(); pushDurumGoster(); buyumePaneliGoster(); bakimModuGoster(); guvenlikPaneliGoster(); guvenlikHaritasiGoster(); }
 }
 
@@ -6980,8 +7069,10 @@ function sekmeAc(id, el) {
   if (id === "yonetici") {
     if (yoneticiAltSekme === "bist") yoneticiBistAnalizGoster();
     else if (yoneticiAltSekme === "pozisyon") srKayitlariGoster();
+    else if (yoneticiAltSekme === "yayin") yayinEkraniBaslat();
     else { srDurumGoster(); botDurumuGoster(); pushDurumGoster(); buyumePaneliGoster(); bakimModuGoster(); guvenlikPaneliGoster(); guvenlikHaritasiGoster(); }
   }
+  if (id !== "yonetici") yayinEkraniDurdur();   // baska sekmeye gecince canli akislar kapanir
   if (id === "piyasa") altinFiyatlariGoster();
   if (id === "genelbakis") genelBakisDoldur("genelbakis-icerik");
   if (id === "coinperformans") coinPerformansGoster();
@@ -11191,6 +11282,14 @@ function bildirimdenGit(p, deneme) {
     var ddArama = document.getElementById("dd-arama");
     if (ddArama) ddArama.value = "";
     sekmeAc("destekdirenc", ddTab);
+  } else if (p.git === "yayin") {
+    // OBS tarayici kaynagi icin: dogrudan Yonetici > Yayin Ekrani, tam ekran (sadece yonetici)
+    if (hesapDurumu !== "admin") {
+      if (deneme < 40) setTimeout(function() { bildirimdenGit(p, deneme + 1); }, 250);
+      return;
+    }
+    var yyTab = sekmeButonuBul("yonetici");
+    if (yyTab) { sekmeAc("yonetici", yyTab); yoneticiAltSekmeSec("yayin"); yayinTamEkran(true); }
   } else if (p.git === "seviye") {
     var svTab = sekmeButonuBul("seviye");
     if (svTab) sekmeAc("seviye", svTab);
@@ -11270,6 +11369,508 @@ function aramaXTara() {
 setInterval(aramaXTara, 400);
 window.addEventListener("resize", aramaXTara);
 aramaXTara();
+
+// ==================== YAYIN EKRANI (SADECE YONETICI) ====================
+// Yonetici > Yayin Ekrani: 1920x1080'lik sahne, pencereye gore otomatik olceklenir. Canli veriler tarayicidan
+// dogrudan borsalarin acik (ucretsiz, anahtarsiz) WebSocket akislarindan gelir:
+//  - Binance vadeli (fstream /market yolu): BTC/ETH fiyat+mum, altcoin seridi, likidasyonlar
+//  - Binance spot: buyuk (balina) islemler, USDT/TRY
+//  - Bybit vadeli: likidasyonlar (allLiquidation)
+// Dolar/altin/gumus/petrol sunucudan (/yayin/piyasa), Korku-Acgozluluk acik bir servisten gelir.
+var YY_ANA = ["BTCUSDT", "ETHUSDT"];
+var YY_ALT = ["SOLUSDT", "XRPUSDT", "DOGEUSDT", "BNBUSDT", "ARBUSDT"];
+var YY_BALINA_COINLER = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT", "DOGEUSDT"];
+var YY_BALINA_ESIK = 100000;   // $ - bu tutarin ustundeki spot islemler "balina" satirina duser
+var YY_LIK_ESIK = 30000;       // $ - bundan kucuk likidasyonlar gosterilmez
+var YY_LIK_DEV = 250000;       // $ - bu tutarin ustu "DEV" olarak vurgulanir
+var YY_SATIR_SAYISI = 6;
+var YY = { calisiyor: false, tam: false, soketler: {}, sayaclar: [], t: {}, mum: {}, chart: {}, seri: {}, lik: [], bal: [], piyasa: null, fg: null, baslangic: 0, sonVeri: 0, mumHata: false, gozlemci: null };
+
+function yyFmt(v, kucukHane) {
+  if (v === null || v === undefined || isNaN(v)) return "-";
+  var h = v >= 1 ? 2 : (v >= 0.01 ? 4 : 6);
+  return Number(v).toLocaleString("en-US", { minimumFractionDigits: h, maximumFractionDigits: h });
+}
+function yyTL(v) { return (v === null || v === undefined || isNaN(v)) ? "-" : Number(v).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " ₺"; }
+function yyUsd(v) { return (v === null || v === undefined || isNaN(v)) ? "-" : "$" + Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function yyTutar(v) { return "$" + Math.round(v).toLocaleString("en-US"); }
+function yyBuyuk(v) {
+  if (!v) return "-";
+  if (v >= 1e9) return "$" + (v / 1e9).toFixed(2) + "B";
+  if (v >= 1e6) return "$" + (v / 1e6).toFixed(2) + "M";
+  return "$" + Math.round(v).toLocaleString("en-US");
+}
+function yyYuzdeYaz(v) { return (v === null || v === undefined || isNaN(v)) ? "" : (v >= 0 ? "+" : "") + Number(v).toFixed(2) + "%"; }
+function yyCoin(sembol) { return String(sembol || "").replace(/USDT$/, ""); }
+function yySaat(ms) { return new Date(ms || Date.now()).toLocaleTimeString("tr-TR", { hour12: false, timeZone: "Europe/Istanbul" }); }
+function yyHtmlKacir(s) { return String(s).replace(/[<>&"']/g, ""); }
+
+function yyRsi(kapanislar, periyot) {
+  periyot = periyot || 14;
+  if (kapanislar.length <= periyot) return null;
+  var kazanc = 0, kayip = 0, i, fark;
+  for (i = 1; i <= periyot; i++) {
+    fark = kapanislar[i] - kapanislar[i - 1];
+    if (fark >= 0) kazanc += fark; else kayip -= fark;
+  }
+  kazanc /= periyot; kayip /= periyot;
+  for (i = periyot + 1; i < kapanislar.length; i++) {
+    fark = kapanislar[i] - kapanislar[i - 1];
+    kazanc = (kazanc * (periyot - 1) + (fark > 0 ? fark : 0)) / periyot;
+    kayip = (kayip * (periyot - 1) + (fark < 0 ? -fark : 0)) / periyot;
+  }
+  if (kayip === 0) return 100;
+  return 100 - 100 / (1 + kazanc / kayip);
+}
+
+function yyKartHtml(sembol, ad, ikon, sinif) {
+  return '<div class="yy-kart ' + sinif + '">' +
+    '<div class="yy-k-ust"><span class="yy-ikon">' + ikon + '</span><span class="yy-ad">' + ad + '</span><span class="yy-chip">1 DAKİKA</span><span class="yy-yuzde" id="yy-y-' + sembol + '"></span></div>' +
+    '<div class="yy-fiyat" id="yy-f-' + sembol + '">-</div>' +
+    '<div class="yy-stats">' +
+      '<div class="yy-stat"><span>24S YÜKSEK</span><b id="yy-h-' + sembol + '">-</b></div>' +
+      '<div class="yy-stat"><span>24S DÜŞÜK</span><b id="yy-l-' + sembol + '">-</b></div>' +
+      '<div class="yy-stat"><span>24S HACİM</span><b id="yy-q-' + sembol + '">-</b></div>' +
+      '<div class="yy-stat"><span>CANLI RSI (14)</span><b id="yy-r-' + sembol + '">-</b></div>' +
+    '</div>' +
+    '<div class="yy-grafik" id="yy-g-' + sembol + '"></div></div>';
+}
+
+function yyMiniHtml(id, sinif, etiket, kucuk) {
+  return '<div class="yy-mini ' + sinif + '"><div class="yy-mini-ust"><span>' + etiket + '</span><small id="yy-' + id + '-k">' + (kucuk || "") + '</small></div>' +
+    '<div class="yy-mini-alt"><b id="yy-' + id + '-f">-</b><span id="yy-' + id + '-y"></span></div></div>';
+}
+
+function yyIskeletKur() {
+  var sahne = document.getElementById("yy-sahne");
+  if (!sahne) return;
+  var h = '<div class="yy-ust">' +
+    '<div class="yy-marka"><span class="yy-logo">Trade<b>Sinyal</b>Pro</span><span class="yy-canli">● CANLI</span><span class="yy-baglanti" id="yy-baglanti" style="display:none">● BAĞLANTI SORUNU</span></div>' +
+    '<div class="yy-fg"><span class="yy-fg-et">KORKU &amp; AÇGÖZLÜLÜK:</span><span id="yy-fg-yazi">-</span><span class="yy-fg-bar"><i id="yy-fg-dolgu"></i></span></div>' +
+    '<div class="yy-saat"><span id="yy-tarih"></span><b id="yy-saat"></b></div></div>';
+  h += '<div class="yy-orta">';
+  h += yyKartHtml("BTCUSDT", "BTC / USDT", "₿", "yy-btc");
+  h += yyKartHtml("ETHUSDT", "ETH / USDT", "Ξ", "yy-eth");
+  h += '<div class="yy-sag">';
+  h += '<div class="yy-doviz">' +
+    yyMiniHtml("dolar", "yy-m-dolar", "DOLAR", "FOREX") +
+    yyMiniHtml("tether", "yy-m-tether", "TETHER (USDT/TRY)", "") +
+    yyMiniHtml("galtin", "yy-m-altin", "GRAM ALTIN", "") +
+    yyMiniHtml("ggumus", "yy-m-gumus", "GRAM GÜMÜŞ", "") +
+    yyMiniHtml("brent", "yy-m-brent", "BRENT PETROL", "VARİL") +
+    yyMiniHtml("wti", "yy-m-wti", "HAM PETROL", "ABD") + '</div>';
+  h += '<div class="yy-panel" style="height:262px"><div class="yy-p-baslik"><span>⚡ BÜYÜK LİKİDASYONLAR</span><small>● CANLI</small></div><div class="yy-liste" id="yy-lik"></div></div>';
+  h += '<div class="yy-panel" style="height:262px"><div class="yy-p-baslik"><span>🐋 BÜYÜK BALİNA İŞLEMLERİ</span><small>● SPOT</small></div><div class="yy-liste" id="yy-bal"></div></div>';
+  h += '<div class="yy-panel" style="flex:1"><div class="yy-p-baslik"><span>📊 5 DK NET HACİM BASKISI</span><small>● BTC</small></div>' +
+    '<div class="yy-h-sat"><span id="yy-h-al" style="color:#34d399">ALICILAR: -</span><span id="yy-h-sat" style="color:#fb7185">SATICILAR: -</span></div>' +
+    '<div class="yy-hacim-bar"><i id="yy-h-bar"></i><em></em></div></div>';
+  h += '</div></div>';
+  h += '<div class="yy-alt"><span class="yy-alt-chip">POPÜLER ALTCOİNLER</span>';
+  for (var i = 0; i < YY_ALT.length; i++) h += '<span class="yy-alt-it" id="yy-a-' + YY_ALT[i] + '">' + yyCoin(YY_ALT[i]) + ': -</span>';
+  h += '<span class="yy-yasal">⚠ YASAL UYARI: Piyasa verileri bilgilendirme amaçlıdır; yatırım tavsiyesi değildir (YTD).</span></div>';
+  sahne.innerHTML = h;
+}
+
+// ---------- Olcekleme / tam ekran ----------
+function yyOlcekle() {
+  var kap = document.getElementById("yy-kap"), sahne = document.getElementById("yy-sahne");
+  if (!kap || !sahne) return;
+  var w = kap.clientWidth, hh = kap.clientHeight;
+  if (!w || !hh) return;
+  var s = Math.min(w / 1920, hh / 1080);
+  sahne.style.transform = "scale(" + s + ")";
+  sahne.style.left = ((w - 1920 * s) / 2) + "px";
+  sahne.style.top = ((hh - 1080 * s) / 2) + "px";
+}
+
+function yayinTamEkran(ac) {
+  var kap = document.getElementById("yy-kap");
+  if (!kap) return;
+  YY.tam = (ac === undefined) ? !YY.tam : !!ac;
+  kap.classList.toggle("yy-tam", YY.tam);
+  document.body.classList.toggle("grf-tam-acik", YY.tam);   // sohbet balonunu gizler
+  try {
+    if (YY.tam && document.documentElement.requestFullscreen && !document.fullscreenElement) {
+      var p = document.documentElement.requestFullscreen();
+      if (p && p.catch) p.catch(function() {});
+    } else if (!YY.tam && document.fullscreenElement && document.exitFullscreen) {
+      var p2 = document.exitFullscreen();
+      if (p2 && p2.catch) p2.catch(function() {});
+    }
+  } catch (e) {}
+  yyOlcekle();
+}
+document.addEventListener("keydown", function(e) { if (e.key === "Escape" && YY.tam) yayinTamEkran(false); });
+document.addEventListener("fullscreenchange", function() { if (YY.tam && !document.fullscreenElement) yayinTamEkran(false); });
+window.addEventListener("resize", function() { if (YY.calisiyor) yyOlcekle(); });
+
+// ---------- Grafikler ----------
+function yyGrafikKur() {
+  if (typeof LightweightCharts === "undefined") return;
+  for (var i = 0; i < YY_ANA.length; i++) {
+    var s = YY_ANA[i];
+    var kutu = document.getElementById("yy-g-" + s);
+    if (!kutu) continue;
+    var chart = LightweightCharts.createChart(kutu, {
+      width: kutu.clientWidth, height: kutu.clientHeight,
+      layout: { background: { type: "solid", color: "transparent" }, textColor: "#94a3b8", fontSize: 13 },
+      grid: { vertLines: { color: "rgba(148,163,184,0.05)" }, horzLines: { color: "rgba(148,163,184,0.07)" } },
+      rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.08, bottom: 0.08 } },
+      timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false, rightOffset: 6 },
+      handleScroll: false, handleScale: false
+    });
+    var seri = chart.addCandlestickSeries({
+      upColor: "#34d399", downColor: "#fb7185", borderUpColor: "#34d399", borderDownColor: "#fb7185",
+      wickUpColor: "#34d399", wickDownColor: "#fb7185"
+    });
+    YY.chart[s] = chart; YY.seri[s] = seri;
+  }
+}
+
+function yyMumSeriye(m) {
+  // Turkiye saati (UTC+3, yaz/kis saati yok) etiketlerde dogru gorunsun diye 3 saat eklenir
+  return { time: Math.floor(m.t / 1000) + 10800, open: m.o, high: m.h, low: m.l, close: m.c };
+}
+
+function yyMumlariYukle(sembol) {
+  if (!YY.calisiyor) return;
+  var xhr = new XMLHttpRequest();
+  xhr.open("GET", "https://fapi.binance.com/fapi/v1/klines?symbol=" + sembol + "&interval=1m&limit=120", true);
+  xhr.onload = function() {
+    if (!YY.calisiyor) return;
+    var ham;
+    try { ham = JSON.parse(xhr.responseText); } catch (e) { ham = null; }
+    if (xhr.status !== 200 || !Array.isArray(ham) || !ham.length) { YY.mumHata = true; setTimeout(function() { yyMumlariYukle(sembol); }, 10000); return; }
+    YY.mumHata = false;
+    YY.mum[sembol] = ham.map(function(k) { return { t: k[0], o: parseFloat(k[1]), h: parseFloat(k[2]), l: parseFloat(k[3]), c: parseFloat(k[4]), v: parseFloat(k[5]), V: parseFloat(k[9]) }; });
+    if (YY.seri[sembol]) {
+      YY.seri[sembol].setData(YY.mum[sembol].map(yyMumSeriye));
+      var n = YY.mum[sembol].length;
+      try { YY.chart[sembol].timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 90), to: n + 6 }); } catch (e) {}
+    }
+  };
+  xhr.onerror = function() {
+    if (!YY.calisiyor) return;
+    YY.mumHata = true;
+    setTimeout(function() { yyMumlariYukle(sembol); }, 10000);
+  };
+  xhr.send();
+}
+
+function yyMumGuncelle(sembol, k) {
+  var dizi = YY.mum[sembol];
+  if (!dizi) return;   // gecmis mumlar henuz yuklenmediyse canli parca bekler
+  var m = { t: k.t, o: parseFloat(k.o), h: parseFloat(k.h), l: parseFloat(k.l), c: parseFloat(k.c), v: parseFloat(k.v), V: parseFloat(k.V) };
+  var son = dizi[dizi.length - 1];
+  if (son && son.t === m.t) dizi[dizi.length - 1] = m;
+  else if (!son || m.t > son.t) { dizi.push(m); if (dizi.length > 300) dizi.shift(); }
+  if (YY.seri[sembol]) YY.seri[sembol].update(yyMumSeriye(m));
+}
+
+// ---------- Canli akislar ----------
+function yySoketAc(ad, url, mesajIsle, acilinca) {
+  var kayit = YY.soketler[ad] = { deneme: 0, ws: null, son: 0, zamanlayici: null, ping: null, acilis: 0 };
+  function yenidenDene() {
+    if (!YY.calisiyor) return;
+    var bekle = Math.min(15000, 1000 * Math.pow(2, kayit.deneme++));
+    kayit.zamanlayici = setTimeout(baglan, bekle);
+  }
+  function baglan() {
+    if (!YY.calisiyor) return;
+    var ws;
+    try { ws = new WebSocket(url); } catch (e) { yenidenDene(); return; }
+    kayit.ws = ws;
+    ws.onopen = function() {
+      kayit.deneme = 0; kayit.son = Date.now();
+      if (acilinca) { try { acilinca(ws, kayit); } catch (e) {} }
+      if (ad === "F" && kayit.acilis++ > 0) { for (var i = 0; i < YY_ANA.length; i++) yyMumlariYukle(YY_ANA[i]); }   // koptuktan sonra eksik mumlar tamamlansin
+    };
+    ws.onmessage = function(ev) {
+      kayit.son = Date.now();
+      var m;
+      try { m = JSON.parse(ev.data); } catch (e) { return; }
+      try { mesajIsle(m); } catch (e) {}
+    };
+    ws.onclose = function() { if (kayit.ws === ws) { kayit.ws = null; if (kayit.ping) { clearInterval(kayit.ping); kayit.ping = null; } yenidenDene(); } };
+    ws.onerror = function() { try { ws.close(); } catch (e) {} };
+  }
+  kayit.baglan = baglan;
+  baglan();
+}
+
+function yyLikEkle(kaynak, sembol, yon, tutar, zaman) {
+  if (!(tutar >= YY_LIK_ESIK)) return;
+  YY.lik.unshift({ kaynak: kaynak, coin: yyCoin(sembol), yon: yon, tutar: tutar, zaman: zaman || Date.now() });
+  if (YY.lik.length > 30) YY.lik.length = 30;
+}
+function yyBalinaEkle(kaynak, sembol, alis, tutar, zaman) {
+  YY.bal.unshift({ kaynak: kaynak, coin: yyCoin(sembol), alis: alis, tutar: tutar, zaman: zaman || Date.now() });
+  if (YY.bal.length > 30) YY.bal.length = 30;
+}
+
+function yyFutures(m) {
+  var d = m && m.data;
+  if (!d) return;
+  if (Array.isArray(d)) { for (var i = 0; i < d.length; i++) yyFutures({ data: d[i] }); return; }
+  if (d.e === "24hrTicker") {
+    YY.t[d.s] = { c: parseFloat(d.c), P: parseFloat(d.P), h: parseFloat(d.h), l: parseFloat(d.l), q: parseFloat(d.q) };
+  } else if (d.e === "kline" && d.k) {
+    if (YY_ANA.indexOf(d.s) !== -1) yyMumGuncelle(d.s, d.k);
+  } else if (d.e === "forceOrder" && d.o) {
+    var o = d.o;
+    var fiyat = parseFloat(o.ap) || parseFloat(o.p);
+    var miktar = parseFloat(o.z) || parseFloat(o.q);
+    // Emir yonu SELL ise tasfiye edilen pozisyon LONG'dur (long pozisyon satilarak kapatilir)
+    yyLikEkle("BINANCE", o.s, o.S === "SELL" ? "LONG" : "SHORT", fiyat * miktar, o.T);
+  }
+}
+function yySpot(m) {
+  var d = m && m.data;
+  if (!d) return;
+  if (d.e === "aggTrade") {
+    var tutar = parseFloat(d.p) * parseFloat(d.q);
+    // m=true: alici "maker" -> satici piyasa emriyle vurdu -> SATIS
+    if (tutar >= YY_BALINA_ESIK) yyBalinaEkle("BINANCE", d.s, !d.m, tutar, d.T);
+  } else if (d.e === "24hrTicker") {
+    YY.t[d.s] = { c: parseFloat(d.c), P: parseFloat(d.P), h: parseFloat(d.h), l: parseFloat(d.l), q: parseFloat(d.q) };
+  }
+}
+function yyBybit(m) {
+  if (!m || !m.topic || String(m.topic).indexOf("allLiquidation.") !== 0 || !Array.isArray(m.data)) return;
+  for (var i = 0; i < m.data.length; i++) {
+    var x = m.data[i];
+    // Bybit'te S="Buy" -> LONG pozisyon tasfiye edildi
+    yyLikEkle("BYBIT", x.s, x.S === "Buy" ? "LONG" : "SHORT", parseFloat(x.v) * parseFloat(x.p), x.T);
+  }
+}
+
+function yySoketleriAc() {
+  var fAkislar = [];
+  var tumu = YY_ANA.concat(YY_ALT), i;
+  for (i = 0; i < tumu.length; i++) fAkislar.push(tumu[i].toLowerCase() + "@ticker");
+  for (i = 0; i < YY_ANA.length; i++) fAkislar.push(YY_ANA[i].toLowerCase() + "@kline_1m");
+  fAkislar.push("!forceOrder@arr");
+  // Binance vadeli akislari artik /market yolundan gelir (eski, yolsuz adres 2026-04-23'te kapatildi)
+  yySoketAc("F", "wss://fstream.binance.com/market/stream?streams=" + fAkislar.join("/"), yyFutures);
+
+  var sAkislar = [];
+  for (i = 0; i < YY_BALINA_COINLER.length; i++) sAkislar.push(YY_BALINA_COINLER[i].toLowerCase() + "@aggTrade");
+  sAkislar.push("usdttry@ticker");
+  yySoketAc("S", "wss://stream.binance.com:443/stream?streams=" + sAkislar.join("/"), yySpot);
+
+  yySoketAc("B", "wss://stream.bybit.com/v5/public/linear", yyBybit, function(ws, kayit) {
+    var args = [];
+    for (var j = 0; j < YY_BALINA_COINLER.length; j++) args.push("allLiquidation." + YY_BALINA_COINLER[j]);
+    ws.send(JSON.stringify({ op: "subscribe", args: args }));
+    if (kayit.ping) clearInterval(kayit.ping);
+    kayit.ping = setInterval(function() { if (ws.readyState === 1) ws.send(JSON.stringify({ op: "ping" })); }, 20000);
+  });
+}
+
+// ---------- Disaridan gelen veriler ----------
+function yyPiyasaCek() {
+  if (!YY.calisiyor) return;
+  var xhr = new XMLHttpRequest();
+  xhr.open("GET", API + "/yayin/piyasa", true);
+  xhr.setRequestHeader("X-Auth-Token", authToken || "");
+  xhr.onload = function() {
+    if (xhr.status !== 200) return;
+    try { YY.piyasa = JSON.parse(xhr.responseText); } catch (e) {}
+  };
+  xhr.send();
+}
+
+var YY_FG_ADLAR = { "Extreme Fear": "AŞIRI KORKU", "Fear": "KORKU", "Neutral": "NÖTR", "Greed": "AÇGÖZLÜLÜK", "Extreme Greed": "AŞIRI AÇGÖZLÜLÜK" };
+function yyFgCek() {
+  if (!YY.calisiyor) return;
+  var xhr = new XMLHttpRequest();
+  xhr.open("GET", "https://api.alternative.me/fng/?limit=1", true);
+  xhr.onload = function() {
+    if (xhr.status !== 200) return;
+    try {
+      var d = JSON.parse(xhr.responseText).data[0];
+      YY.fg = { deger: parseInt(d.value, 10), ad: YY_FG_ADLAR[d.value_classification] || String(d.value_classification || "").toUpperCase() };
+    } catch (e) {}
+  };
+  xhr.send();
+}
+
+// ---------- Ekrana yazma (250 ms'de bir) ----------
+function yyYaz(id, metin) { var e = document.getElementById(id); if (e && e.textContent !== metin) e.textContent = metin; }
+function yyRenk(el, yuzde) { if (!el) return; el.classList.toggle("yy-ar", yuzde >= 0); el.classList.toggle("yy-az", yuzde < 0); }
+
+function yyMiniYaz(id, fiyatMetni, yuzde, kucuk) {
+  yyYaz("yy-" + id + "-f", fiyatMetni);
+  var y = document.getElementById("yy-" + id + "-y");
+  if (y) {
+    var metin = (yuzde === null || yuzde === undefined || isNaN(yuzde)) ? "" : (yuzde >= 0 ? "▲ +" : "▼ ") + Number(yuzde).toFixed(2) + "%";
+    if (y.textContent !== metin) y.textContent = metin;
+    y.className = (yuzde >= 0) ? "yy-ar-m" : "yy-az-m";
+  }
+  if (kucuk !== undefined) yyYaz("yy-" + id + "-k", kucuk);
+}
+
+function yyLikSatirlari() {
+  var kutu = document.getElementById("yy-lik");
+  if (!kutu) return;
+  if (!YY.lik.length) { kutu.innerHTML = '<div class="yy-bos">Büyük likidasyon bekleniyor...</div>'; return; }
+  var h = "";
+  for (var i = 0; i < Math.min(YY_SATIR_SAYISI, YY.lik.length); i++) {
+    var x = YY.lik[i], dev = x.tutar >= YY_LIK_DEV;
+    var renk = x.yon === "SHORT" ? "#34d399" : "#fb7185";
+    h += '<div class="yy-sat' + (dev ? " yy-dev" : "") + '"><span class="yy-kaynak">' + yyHtmlKacir(x.kaynak) + '</span><span class="yy-cn">' + yyHtmlKacir(x.coin) + '</span>' +
+      '<span class="yy-yon" style="color:' + renk + '">' + (dev ? "DEV " : "") + x.yon + ' PATLADI 💥</span>' +
+      '<span class="yy-tutar">' + yyTutar(x.tutar) + '</span><span class="yy-zm">' + yySaat(x.zaman) + '</span></div>';
+  }
+  kutu.innerHTML = h;
+}
+function yyBalinaSatirlari() {
+  var kutu = document.getElementById("yy-bal");
+  if (!kutu) return;
+  if (!YY.bal.length) { kutu.innerHTML = '<div class="yy-bos">Büyük işlem bekleniyor...</div>'; return; }
+  var h = "";
+  for (var i = 0; i < Math.min(YY_SATIR_SAYISI, YY.bal.length); i++) {
+    var x = YY.bal[i];
+    h += '<div class="yy-sat"><span class="yy-kaynak">' + yyHtmlKacir(x.kaynak) + '</span><span class="yy-cn">' + yyHtmlKacir(x.coin) + '</span>' +
+      '<span class="yy-yon" style="color:' + (x.alis ? "#34d399" : "#fb7185") + '">' + (x.alis ? "● SPOT ALIŞ" : "● SPOT SATIŞ") + '</span>' +
+      '<span class="yy-tutar">' + yyTutar(x.tutar) + '</span><span class="yy-zm">' + yySaat(x.zaman) + '</span></div>';
+  }
+  kutu.innerHTML = h;
+}
+
+function yyCiz() {
+  if (!YY.calisiyor) return;
+  var simdi = new Date();
+  yyYaz("yy-tarih", simdi.toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Istanbul" }));
+  yyYaz("yy-saat", simdi.toLocaleTimeString("tr-TR", { hour12: false, timeZone: "Europe/Istanbul" }));
+
+  var i, s, t;
+  for (i = 0; i < YY_ANA.length; i++) {
+    s = YY_ANA[i]; t = YY.t[s];
+    if (t) {
+      yyYaz("yy-f-" + s, "$" + yyFmt(t.c));
+      yyRenk(document.getElementById("yy-f-" + s), t.P);
+      var y = document.getElementById("yy-y-" + s);
+      if (y) { var ym = (t.P >= 0 ? "+" : "") + t.P.toFixed(2) + "%"; if (y.textContent !== ym) y.textContent = ym; yyRenk(y, t.P); }
+      yyYaz("yy-h-" + s, "$" + Math.round(t.h).toLocaleString("en-US"));
+      yyYaz("yy-l-" + s, "$" + Math.round(t.l).toLocaleString("en-US"));
+      yyYaz("yy-q-" + s, yyBuyuk(t.q));
+    }
+    var mum = YY.mum[s];
+    if (mum && mum.length > 15) {
+      var kapanis = []; for (var k = 0; k < mum.length; k++) kapanis.push(mum[k].c);
+      var r = yyRsi(kapanis, 14);
+      yyYaz("yy-r-" + s, r === null ? "-" : r.toFixed(1));
+    }
+  }
+
+  // Altcoin seridi
+  for (i = 0; i < YY_ALT.length; i++) {
+    s = YY_ALT[i]; t = YY.t[s];
+    var e = document.getElementById("yy-a-" + s);
+    if (e && t) {
+      var renk = t.P >= 0 ? "#34d399" : "#fb7185";
+      var yeni = yyCoin(s) + ': <b>$' + yyFmt(t.c) + '</b> <span style="color:' + renk + '">' + (t.P >= 0 ? "+" : "") + t.P.toFixed(2) + '%</span>';
+      if (e.getAttribute("data-h") !== yeni) { e.innerHTML = yeni; e.setAttribute("data-h", yeni); }
+    }
+  }
+
+  // Dolar / altin / gumus / petrol
+  var p = YY.piyasa || {};
+  var tr = YY.t["USDTTRY"];
+  if (tr) yyMiniYaz("tether", yyTL(tr.c), tr.P);
+  if (p.dolar) yyMiniYaz("dolar", yyTL(p.dolar.fiyat), p.dolar.degisim_yuzde);
+  if (p.gram_altin) yyMiniYaz("galtin", yyTL(p.gram_altin.fiyat), p.gram_altin.degisim_yuzde, p.ons_altin ? "Ons: " + yyUsd(p.ons_altin.fiyat) : "");
+  if (p.gram_gumus) yyMiniYaz("ggumus", yyTL(p.gram_gumus.fiyat), p.gram_gumus.degisim_yuzde, p.ons_gumus ? "Ons: " + yyUsd(p.ons_gumus.fiyat) : "");
+  if (p.brent) yyMiniYaz("brent", yyUsd(p.brent.fiyat), p.brent.degisim_yuzde);
+  if (p.wti) yyMiniYaz("wti", yyUsd(p.wti.fiyat), p.wti.degisim_yuzde);
+
+  // Korku & Acgozluluk
+  if (YY.fg) {
+    var d = YY.fg.deger;
+    var fr = d < 25 ? "#f87171" : d < 45 ? "#fb923c" : d < 56 ? "#fbbf24" : d < 75 ? "#a3e635" : "#34d399";
+    var yz = document.getElementById("yy-fg-yazi");
+    if (yz) { yz.textContent = d + " (" + YY.fg.ad + ")"; yz.style.color = fr; }
+    var dg = document.getElementById("yy-fg-dolgu");
+    if (dg) { dg.style.width = d + "%"; dg.style.background = fr; }
+  }
+
+  // 5 dakikalik net hacim baskisi (BTC, son 5 dakikalik mumlarin alici/satici hacmi)
+  var bm = YY.mum["BTCUSDT"];
+  if (bm && bm.length >= 5) {
+    var al = 0, top = 0;
+    for (var q = bm.length - 5; q < bm.length; q++) { al += bm[q].V; top += bm[q].v; }
+    if (top > 0) {
+      var ap = Math.round(al / top * 100);
+      yyYaz("yy-h-al", "ALICILAR: " + ap + "%");
+      yyYaz("yy-h-sat", "SATICILAR: " + (100 - ap) + "%");
+      var bar = document.getElementById("yy-h-bar");
+      if (bar) bar.style.width = ap + "%";
+    }
+  }
+
+  yyLikSatirlari();
+  yyBalinaSatirlari();
+}
+
+// Her 5 sn: takilan baglantiyi yeniler, baglanti sorununu gosterir
+function yyBekcisi() {
+  if (!YY.calisiyor) return;
+  var simdi = Date.now(), ad, kayit;
+  for (ad in YY.soketler) {
+    kayit = YY.soketler[ad];
+    if (kayit.ws && kayit.ws.readyState === 1 && simdi - kayit.son > 30000) { try { kayit.ws.close(); } catch (e) {} }
+  }
+  var f = YY.soketler["F"];
+  var sorun = !f || !f.ws || f.ws.readyState !== 1 || (simdi - f.son > 15000) || YY.mumHata;
+  var pill = document.getElementById("yy-baglanti");
+  if (pill) pill.style.display = (sorun && simdi - YY.baslangic > 8000) ? "" : "none";
+  var durum = document.getElementById("yy-durum");
+  if (durum) {
+    if (!sorun) { durum.textContent = "● Canlı veri akıyor"; durum.style.color = "#4ade80"; }
+    else if (simdi - YY.baslangic > 8000) { durum.textContent = GUVENLI_INTERNET_MESAJI; durum.style.color = "#f87171"; }
+    else { durum.textContent = "Bağlanıyor..."; durum.style.color = "#94a3b8"; }
+  }
+}
+
+function yayinEkraniBaslat() {
+  if (!YY || hesapDurumu !== "admin") return;
+  if (YY.calisiyor) { yyOlcekle(); return; }
+  YY.calisiyor = true; YY.baslangic = Date.now(); YY.mumHata = false;
+  YY.t = {}; YY.mum = {}; YY.chart = {}; YY.seri = {}; YY.lik = []; YY.bal = []; YY.piyasa = null; YY.fg = null;
+  yyIskeletKur();
+  yyOlcekle();
+  yyGrafikKur();
+  for (var i = 0; i < YY_ANA.length; i++) yyMumlariYukle(YY_ANA[i]);
+  yySoketleriAc();
+  yyPiyasaCek(); yyFgCek();
+  YY.sayaclar = [setInterval(yyCiz, 250), setInterval(yyBekcisi, 5000), setInterval(yyPiyasaCek, 30000), setInterval(yyFgCek, 600000)];
+  if (!YY.gozlemci && typeof ResizeObserver !== "undefined") {
+    var kap = document.getElementById("yy-kap");
+    if (kap) { YY.gozlemci = new ResizeObserver(function() { if (YY.calisiyor) yyOlcekle(); }); YY.gozlemci.observe(kap); }
+  }
+  yyCiz();
+}
+
+function yayinEkraniDurdur() {
+  if (!YY) return;   // sayfa ilk acilirken henuz tanimlanmamis olabilir
+  if (YY.tam) yayinTamEkran(false);
+  if (!YY.calisiyor) return;
+  YY.calisiyor = false;
+  for (var i = 0; i < YY.sayaclar.length; i++) clearInterval(YY.sayaclar[i]);
+  YY.sayaclar = [];
+  for (var ad in YY.soketler) {
+    var k = YY.soketler[ad];
+    if (k.zamanlayici) clearTimeout(k.zamanlayici);
+    if (k.ping) clearInterval(k.ping);
+    if (k.ws) { try { k.ws.onclose = null; k.ws.close(); } catch (e) {} }
+  }
+  YY.soketler = {};
+  for (var s in YY.chart) { try { YY.chart[s].remove(); } catch (e) {} }
+  YY.chart = {}; YY.seri = {};
+  var d = document.getElementById("yy-durum");
+  if (d) { d.textContent = "Durduruldu"; d.style.color = "#94a3b8"; }
+}
 </script>
 </body>
 </html>
