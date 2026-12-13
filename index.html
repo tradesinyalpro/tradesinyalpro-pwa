@@ -7154,6 +7154,14 @@ function seviyeAltSec(alt) {
   seviyeListeCiz();
 }
 
+// Uyari zamani (epoch saniye) -> "14 Aralık 00:12" (Turkiye saati)
+function seviyeSaatMetni(sn) {
+  if (!sn || isNaN(sn)) return "";
+  try {
+    return new Date(sn * 1000).toLocaleString("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Europe/Istanbul" });
+  } catch (e) { return ""; }
+}
+
 function seviyeKartHtml(k, roiEtiket) {
   var renk = k.destek ? "#4ade80" : "#f87171";
   var satir = 'style="font-size:13px;line-height:1.7;color:#cbd5e1"';
@@ -7164,6 +7172,7 @@ function seviyeKartHtml(k, roiEtiket) {
     '<div ' + satir + '>' + roiEtiket + ': ' + k.roi + '</div>' +
     '<div ' + satir + '>Risk seviyesi: ' + k.risk + '</div>' +
     '<div style="font-size:12.5px;line-height:1.7;color:' + (k.sonuclandi ? (k.sonuc === "hedef" ? '#4ade80' : k.sonuc === "stop" ? '#f87171' : '#94a3b8') : '#fbbf24') + ';font-weight:600">' + (k.sonuclandi ? "Sonuçlandı" : "⏳ Takipte") + '</div>' +
+    (seviyeSaatMetni(k.zaman) ? '<div style="font-size:11.5px;line-height:1.6;color:#64748b;margin-top:2px">🕒 ' + seviyeSaatMetni(k.zaman) + '</div>' : '') +
     '</div>';
 }
 
