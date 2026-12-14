@@ -11063,6 +11063,12 @@ function yoneticiPaneliGoster() {
           '<button class="refresh-btn" style="background:#7c3aed;color:#fff" onclick="kullaniciOnaylaSuresiz(\'' + u.kullanici_adi + '\')">Süresiz Onayla ✨</button>' +
           '</div>';
       }
+      if (u.max_cihaz) {
+        kart += '<div class="sig-row"><span class="sig-key">Açık oturum</span><span class="sig-val" style="font-size:11px">' + (u.aktif_oturum || 0) + ' / ' + u.max_cihaz + ' cihaz</span></div>';
+      }
+      kart += '<div style="text-align:center;margin-top:8px">' +
+        '<button class="refresh-btn" style="background:#0ea5e9;color:#fff;font-weight:700" onclick="kullaniciOturumSifirla(\'' + u.kullanici_adi + '\')">Oturumları Sıfırla (Kaydı Silmez)</button>' +
+        '</div>';
       kart += '<div style="text-align:center;margin-top:8px">' +
         '<button class="refresh-btn" style="background:#22c55e;color:#052e16;font-weight:700" onclick="kullaniciGercekSifreSifirla(\'' + u.kullanici_adi + '\')">Sifre Sifirla (Kaydi Silmez)</button>' +
         '</div>';
@@ -11118,6 +11124,28 @@ function kullaniciDenemeBaslat(kadi) {
   xhr.setRequestHeader("Content-Type", "application/json");
   xhr.setRequestHeader("X-Auth-Token", authToken);
   xhr.onload = function() { yoneticiPaneliGoster(); };
+  xhr.send(JSON.stringify({ kullanici_adi: kadi }));
+}
+
+function kullaniciOturumSifirla(kadi) {
+  var onay = confirm(
+    kadi + " kullanıcısının TÜM açık oturumları kapatılacak (tüm cihazlardan çıkış yapılır).\n\n" +
+    "Şifre, üyelik süresi ve kayıt AYNEN korunur. Kullanıcı aynı şifreyle tekrar giriş yapabilir.\n\nDevam etmek istiyor musunuz?"
+  );
+  if (!onay) return;
+  var xhr = new XMLHttpRequest();
+  xhr.open("POST", API + "/admin/oturum_sifirla", true);
+  xhr.setRequestHeader("Content-Type", "application/json");
+  xhr.setRequestHeader("X-Auth-Token", authToken);
+  xhr.onload = function() {
+    if (xhr.status === 200) {
+      alert(kadi + " için oturumlar sıfırlandı. Kullanıcı yeniden giriş yapabilir.");
+      yoneticiPaneliGoster();
+    } else {
+      alert("Hata oluştu, tekrar deneyin.");
+    }
+  };
+  xhr.onerror = function() { alert("Hata oluştu, tekrar deneyin."); };
   xhr.send(JSON.stringify({ kullanici_adi: kadi }));
 }
 
