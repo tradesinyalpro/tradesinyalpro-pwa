@@ -898,6 +898,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
 <div class="sohbet-widget-panel" id="sohbet-panel">
   <div class="sohbet-widget-header"><span>Sohbet</span><span onclick="sohbetWidgetToggle()" title="Sohbeti kucult" style="margin-left:auto;cursor:pointer;font-size:18px;color:#93c5fd;padding:0 6px;line-height:1">&#10005;</span><span class="oda-sessiz-btn" data-oda="SOHBET" onclick="odaSessizToggle('SOHBET')" style="font-size:17px" title="Sohbet bildirimleri">&#128276;</span></div>
   <div id="sohbet-mesajlari" class="sohbet-widget-mesajlar"></div>
+  <button id="sohbet-yeni-btn" onclick="sohbetYeniMesajaGit()" style="display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:68px;z-index:2;background:#2563eb;color:#fff;border:none;border-radius:16px;padding:7px 14px;font-size:12.5px;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.5)">&#8595; Yeni mesaj</button>
   <div class="sohbet-widget-input-alani" id="sohbet-input-alani">
     <input id="sohbet-input" type="text" placeholder="Mesajinizi yazin..." maxlength="500"
       style="flex:1;background:#0a0f1e;border:1px solid #1e293b;color:#e2e8f0;padding:10px 12px;border-radius:10px;font-size:14px"
@@ -1322,8 +1323,45 @@ var sohbetSonBilinenSayisi = (function() {
   return kayitli !== null ? parseInt(kayitli, 10) : null;
 })();
 
+// Sohbet kaydirma: yenileme (10 sn) kullanici yukari kaydirmisken onu en sona ATMAZ.
+// Sadece: panel yeni acildiysa, kendi mesajini gonderdiyse ya da zaten en alttaysa en sona iner.
+var sohbetSonaKaydir = false;
+var sohbetSonHtml = "";
+var sohbetYeniSayi = 0;        // sen yukaridayken gelen, henuz gormedigin mesaj sayisi
+var sohbetSonCizilenSayi = 0;
+
+function sohbetYeniButonuGuncelle() {
+  var b = document.getElementById("sohbet-yeni-btn");
+  if (!b) return;
+  if (sohbetYeniSayi > 0) {
+    b.textContent = "\u2193 Yeni mesaj" + (sohbetYeniSayi > 1 ? " (" + sohbetYeniSayi + ")" : "");
+    b.style.display = "block";
+  } else {
+    b.style.display = "none";
+  }
+}
+
+function sohbetYeniMesajaGit() {
+  var alan = document.getElementById("sohbet-mesajlari");
+  if (alan) alan.scrollTop = alan.scrollHeight;
+  sohbetYeniSayi = 0;
+  sohbetYeniButonuGuncelle();
+}
+
+(function() {
+  var alan = document.getElementById("sohbet-mesajlari");
+  if (!alan) return;
+  alan.addEventListener("scroll", function() {
+    if (sohbetYeniSayi > 0 && (alan.scrollHeight - alan.scrollTop - alan.clientHeight) < 60) {
+      sohbetYeniSayi = 0;
+      sohbetYeniButonuGuncelle();
+    }
+  });
+})();
+
 function sohbetWidgetToggle() {
   sohbetWidgetAcik = !sohbetWidgetAcik;
+  if (sohbetWidgetAcik) sohbetSonaKaydir = true;
   var panel = document.getElementById("sohbet-panel");
   if (panel) panel.style.display = sohbetWidgetAcik ? "flex" : "none";
   if (sohbetWidgetAcik) {
@@ -1385,6 +1423,8 @@ function sohbetGoster() {
 
   if (!sonSohbetMesajlari || sonSohbetMesajlari.length === 0) {
     alan.innerHTML = '<div class="empty">Henuz mesaj yok, ilk mesaji sen yaz!</div>';
+    sohbetSonHtml = "";
+    sohbetSonCizilenSayi = 0; sohbetYeniSayi = 0; sohbetYeniButonuGuncelle();
     return;
   }
   var html = "";
@@ -1400,8 +1440,27 @@ function sohbetGoster() {
       '<span style="font-size:9px;color:#64748b">' + tarihSaatKisa(m.zaman) + '</span></div>' +
       '</div>';
   }
+  var sonaKaydir = sohbetSonaKaydir;
+  sohbetSonaKaydir = false;
+  if (html === sohbetSonHtml && alan.firstChild) {
+    // Mesajlar degismedi: DOM'a dokunma (kaydirma konumu ve metin secimi bozulmasin)
+    if (sonaKaydir) { alan.scrollTop = alan.scrollHeight; sohbetYeniSayi = 0; sohbetYeniButonuGuncelle(); }
+    return;
+  }
+  var eskiKonum = alan.scrollTop;
+  var enAltta = (alan.scrollHeight - alan.scrollTop - alan.clientHeight) < 60;
+  var yeniGelen = sonSohbetMesajlari.length - sohbetSonCizilenSayi;
   alan.innerHTML = html;
-  alan.scrollTop = alan.scrollHeight;
+  sohbetSonHtml = html;
+  sohbetSonCizilenSayi = sonSohbetMesajlari.length;
+  if (sonaKaydir || enAltta) {
+    alan.scrollTop = alan.scrollHeight;
+    sohbetYeniSayi = 0;
+  } else {
+    alan.scrollTop = eskiKonum;
+    if (yeniGelen > 0 && sohbetSonCizilenSayi > 0) sohbetYeniSayi += yeniGelen;   // yukaridayken gelenleri say
+  }
+  sohbetYeniButonuGuncelle();
 }
 
 function analizMesajlariRenderEt(dizi, alanId, bosMesaj) {
@@ -1496,6 +1555,7 @@ function sohbetGonder() {
   xhr.setRequestHeader("X-Auth-Token", authToken || "");
   xhr.onload = function() {
     if (xhr.status === 200) {
+      sohbetSonaKaydir = true;   // kendi mesajini gonderince en sona insin
       veriYukle();
     } else {
       var yanit;
@@ -7008,33 +7068,30 @@ function coinAramaDestekDirencYukle(sembol) {
   // yontemi bu oldugu icin, arama kutusunda farkli bir yontem/zaman dilimi
   // gostermek kafa karistirici olurdu.
   var xhr = new XMLHttpRequest();
-  xhr.open("GET", "https://fapi.binance.com/fapi/v1/klines?symbol=" + sembol + "&interval=15m&limit=200", true);
+  xhr.open("GET", "https://fapi.binance.com/fapi/v1/klines?symbol=" + sembol + "&interval=15m&limit=1000", true);
   xhr.onload = function() {
     if (xhr.status !== 200) { alan.innerHTML = '<div class="empty">Veri alinamadi</div>'; return; }
     var mumlar;
     try { mumlar = JSON.parse(xhr.responseText); } catch (e) { alan.innerHTML = '<div class="empty">' + GUVENLI_INTERNET_MESAJI + '</div>'; return; }
     if (!Array.isArray(mumlar) || mumlar.length === 0) { alan.innerHTML = '<div class="empty">Veri alinamadi</div>'; return; }
-    // Destek/Direnç sekmesiyle (ddYukle) AYNI donusum: destekDirencCokluBul
-    // ham Binance kline dizisini degil, {acilis,yuksek,dusuk,kapanis,zaman}
-    // nesnelerini bekliyor.
-    var mumlarObj = mumlar.map(function(m) {
-      return { acilis: parseFloat(m[1]), yuksek: parseFloat(m[2]), dusuk: parseFloat(m[3]), kapanis: parseFloat(m[4]), zaman: m[0] };
-    });
-    var guncelFiyat = mumlarObj[mumlarObj.length - 1].kapanis;
-    var sr = destekDirencCokluBul(mumlarObj, guncelFiyat, 1);
-    var destek = sr.destekler[0];
-    var direnc = sr.direncler[0];
+    // Grafik ve Destek/Direnç sekmesiyle AYNI ortak hesap (seviyeKlinedenBantlar) - 15 dk, son 1000 mum.
+    var srOrtak = seviyeKlinedenBantlar(mumlar);
+    var guncelFiyat = srOrtak.fiyat;
+    var destek = srOrtak.destekler[0];
+    var direnc = srOrtak.direncler[0];
     if (!destek && !direnc) { alan.innerHTML = '<div class="empty">Yeterli seviye bulunamadi</div>'; return; }
     var html = '<div class="stat-card" style="display:flex;justify-content:space-between">';
     if (destek) {
-      var destekUzaklikYuzde = ((guncelFiyat - destek.deger) / guncelFiyat * 100).toFixed(2);
-      html += '<span style="color:#4ade80"><b>Destek</b><br>' + fiyatEtiketFormatla(destek.deger) + '<br><span style="font-size:10px;color:#64748b">-%' + destekUzaklikYuzde + '</span></span>';
+      var destekUzaklikYuzde = (guncelFiyat - destek.hi) / guncelFiyat * 100;
+      html += '<span style="color:#4ade80"><b>Destek</b><br>' + seviyeAraligiYaz(destek, guncelFiyat) + '<br><span style="font-size:10px;color:#64748b">' +
+        (destekUzaklikYuzde > 0 ? '-%' + destekUzaklikYuzde.toFixed(2) : 'fiyat bandın içinde') + '</span></span>';
     } else {
       html += '<span style="color:#64748b">Destek yok</span>';
     }
     if (direnc) {
-      var direncUzaklikYuzde = ((direnc.deger - guncelFiyat) / guncelFiyat * 100).toFixed(2);
-      html += '<span style="color:#f87171;text-align:right"><b>Direnç</b><br>' + fiyatEtiketFormatla(direnc.deger) + '<br><span style="font-size:10px;color:#64748b">+%' + direncUzaklikYuzde + '</span></span>';
+      var direncUzaklikYuzde = (direnc.lo - guncelFiyat) / guncelFiyat * 100;
+      html += '<span style="color:#f87171;text-align:right"><b>Direnç</b><br>' + seviyeAraligiYaz(direnc, guncelFiyat) + '<br><span style="font-size:10px;color:#64748b">' +
+        (direncUzaklikYuzde > 0 ? '+%' + direncUzaklikYuzde.toFixed(2) : 'fiyat bandın içinde') + '</span></span>';
     } else {
       html += '<span style="color:#64748b">Direnç yok</span>';
     }
@@ -7817,11 +7874,15 @@ function grfTabloCiz() {
 }
 
 // ---------- Destek / direnc bantlari ----------
-function grfBantlariBul() {
-  var m = GRF.mumlar, n = m.length;
-  if (n < 40) return [];
+// ---------- ORTAK destek/direnc bantlari ----------
+// Grafik sekmesi, Destek/Direnc sekmesi ve ustteki coin arama AYNI hesabi kullanir (boylece uc yerde de
+// ayni seviyeler gorunur). Girdi: [{time,high,low,close}, ...] (en eski -> en yeni).
+// Cikti: { bantlar: [{lo,hi,temas,tip:"destek"|"direnc",zayif?}], atr } - her tipten fiyata en yakin 3'er bant, en yakini once.
+function seviyeBantlariOrtak(m) {
+  var n = m.length;
+  if (n < 40) return { bantlar: [], atr: null };
   var atrD = grfAtrDizisi(m, 14);
-  GRF.atr = grfSonDeger(atrD) || 0;
+  var atr = grfSonDeger(atrD) || 0;
   var son = m[n - 1].close, K = 5, pivotlar = [], i, j;
   for (i = K; i < n - K; i++) {
     var yuksek = true, dusuk = true;
@@ -7833,9 +7894,9 @@ function grfBantlariBul() {
     if (yuksek) pivotlar.push({ p: m[i].high, t: m[i].time, i: i });
     if (dusuk) pivotlar.push({ p: m[i].low, t: m[i].time, i: i });
   }
-  if (!pivotlar.length) return [];
+  if (!pivotlar.length) return { bantlar: [], atr: atr };
   pivotlar.sort(function(a, b) { return a.p - b.p; });
-  var tol = Math.max(GRF.atr * 0.6, son * 0.002), kumeler = [], kume = null;
+  var tol = Math.max(atr * 0.6, son * 0.002), kumeler = [], kume = null;
   for (i = 0; i < pivotlar.length; i++) {
     if (!kume || pivotlar[i].p - kume.baslangic > tol) {
       kume = { baslangic: pivotlar[i].p, uyeler: [] };
@@ -7843,7 +7904,7 @@ function grfBantlariBul() {
     }
     kume.uyeler.push(pivotlar[i]);
   }
-  var inceMin = Math.max(GRF.atr * 0.15, son * 0.0007), bantlar = [];
+  var inceMin = Math.max(atr * 0.15, son * 0.0007), bantlar = [];
   kumeler.forEach(function(k) {
     var lo = Infinity, hi = -Infinity, ilkT = Infinity, sonI = 0;
     k.uyeler.forEach(function(u) { if (u.p < lo) lo = u.p; if (u.p > hi) hi = u.p; if (u.t < ilkT) ilkT = u.t; if (u.i > sonI) sonI = u.i; });
@@ -7874,7 +7935,32 @@ function grfBantlariBul() {
   }
   if (!destekler.length) { var zd = zayif("destek"); if (zd) destekler = [zd]; }
   if (!direncler.length) { var zr = zayif("direnc"); if (zr) direncler = [zr]; }
-  return destekler.concat(direncler);
+  return { bantlar: destekler.concat(direncler), atr: atr };
+}
+
+
+// Binance kline dizisinden (ham) ortak hesabi calistirir.
+function seviyeKlinedenBantlar(ham) {
+  var m = ham.map(function(k) {
+    return { time: Math.floor(k[0] / 1000), open: parseFloat(k[1]), high: parseFloat(k[2]), low: parseFloat(k[3]), close: parseFloat(k[4]) };
+  });
+  var sonuc = seviyeBantlariOrtak(m);
+  return {
+    destekler: sonuc.bantlar.filter(function(b) { return b.tip === "destek"; }),
+    direncler: sonuc.bantlar.filter(function(b) { return b.tip === "direnc"; }),
+    fiyat: m.length ? m[m.length - 1].close : null
+  };
+}
+
+// "0.8981 – 0.9059" biciminde aralik metni (coinin kendi basamak sayisiyla)
+function seviyeAraligiYaz(b, ornekFiyat) {
+  return ddSeviyeYaz(b.lo, ornekFiyat) + " – " + ddSeviyeYaz(b.hi, ornekFiyat) + (b.zayif ? " (zayıf)" : "");
+}
+
+function grfBantlariBul() {
+  var sonuc = seviyeBantlariOrtak(GRF.mumlar);
+  if (sonuc.atr !== null) GRF.atr = sonuc.atr;
+  return sonuc.bantlar;
 }
 
 // ---------- Hedef plani ----------
@@ -9561,12 +9647,13 @@ function ddYukle(symbol) {
       return { acilis: parseFloat(m[1]), yuksek: parseFloat(m[2]), dusuk: parseFloat(m[3]), kapanis: parseFloat(m[4]), zaman: m[0] };
     });
     var guncelFiyatGecici = closes[closes.length - 1];
-    var srSonuc = destekDirencBul(mumlarObj, guncelFiyatGecici);
-    var destek = srSonuc.destek;
-    var direnc = srSonuc.direnc;
-    var cokluSR = destekDirencCokluBul(mumlarObj, guncelFiyatGecici, 3);
-    ddSonCokluDestekler = cokluSR.destekler;
-    ddSonCokluDirencler = cokluSR.direncler;
+    // Grafik sekmesi ve ustteki coin aramayla AYNI ortak hesap: destek/direnc artik bir BANT ({lo,hi}) - en yakin bant
+    // birincil, kalanlar (en fazla 2'ser) ek seviye olarak cizilir.
+    var srOrtak = seviyeKlinedenBantlar(mumlar);
+    var destek = srOrtak.destekler.length ? srOrtak.destekler[0] : null;
+    var direnc = srOrtak.direncler.length ? srOrtak.direncler[0] : null;
+    ddSonCokluDestekler = srOrtak.destekler.slice(1);
+    ddSonCokluDirencler = srOrtak.direncler.slice(1);
     var rsi = ddRsiHesapla(closes, 14);
     var guncelFiyat = closes[closes.length - 1];
 
@@ -9609,8 +9696,8 @@ function ddYukle(symbol) {
       var html = "";
       html += ddSeviyeSatiri("Güncel Fiyat", guncelFiyat, "#e2e8f0");
       html += '<div id="dd-sr-satirlar" style="' + (ddSrAcik ? "" : "display:none") + '">' +
-        ddSeviyeSatiri("Destek", ddSeviyeYaz(destek, guncelFiyat), "#3b82f6") +
-        ddSeviyeSatiri("Direnç", ddSeviyeYaz(direnc, guncelFiyat), "#f59e0b") + '</div>';
+        ddSeviyeSatiri("Destek", destek ? seviyeAraligiYaz(destek, guncelFiyat) : "Bulunamadı", "#3b82f6") +
+        ddSeviyeSatiri("Direnç", direnc ? seviyeAraligiYaz(direnc, guncelFiyat) : "Bulunamadı", "#f59e0b") + '</div>';
       html += ddSeviyeSatiri("RSI (14)", rsi, rsi <= 35 ? "#4ade80" : (rsi >= 65 ? "#f87171" : "#e2e8f0"));
 
       if (acikSinyal) {
@@ -10062,34 +10149,20 @@ function ddPriceLinelerCiz(acikSinyal, destek, direnc) {
   }
 
   if (ddSrAcik) {
-  ekle(destek, "#3b82f6", "Destek");
-  ekle(direnc, "#f59e0b", "Direnç");
-
-  // Ek destek/direnc seviyeleri: birincil (en guclu) seviyeyle CAKISANLARI
-  // atlayip, geri kalanlari daha ince/soluk cizgiler olarak ekliyoruz.
-  var tolerans = (destek || direnc || 1) * 0.004;
-  var ekSayac = 2;
-  for (var di = 0; di < ddSonCokluDestekler.length; di++) {
-    var d = ddSonCokluDestekler[di].deger;
-    if (destek !== null && Math.abs(d - destek) <= tolerans) continue;
-    ddPriceLines.push(ddSeries.createPriceLine({
-      price: d, color: "#3b82f680", lineWidth: 1,
-      lineStyle: LightweightCharts.LineStyle.Dotted,
-      axisLabelVisible: true, title: "Destek"
-    }));
-    ekSayac++;
+  // Birincil bant (en yakin): ust ve alt kenar ayri cizgi, belirgin; diger bantlar soluk noktali.
+  function bantCiz(b, renk, baslik, birincil) {
+    if (!b) return;
+    var stil = birincil ? undefined : LightweightCharts.LineStyle.Dotted;
+    var r = birincil ? renk : renk + "80";
+    ddPriceLines.push(ddSeries.createPriceLine({ price: b.hi, color: r, lineWidth: 1,
+      lineStyle: stil !== undefined ? stil : LightweightCharts.LineStyle.Dashed, axisLabelVisible: true, title: baslik + " üst" }));
+    ddPriceLines.push(ddSeries.createPriceLine({ price: b.lo, color: r, lineWidth: 1,
+      lineStyle: stil !== undefined ? stil : LightweightCharts.LineStyle.Dashed, axisLabelVisible: true, title: baslik + " alt" }));
   }
-  ekSayac = 2;
-  for (var ri = 0; ri < ddSonCokluDirencler.length; ri++) {
-    var r = ddSonCokluDirencler[ri].deger;
-    if (direnc !== null && Math.abs(r - direnc) <= tolerans) continue;
-    ddPriceLines.push(ddSeries.createPriceLine({
-      price: r, color: "#f59e0b80", lineWidth: 1,
-      lineStyle: LightweightCharts.LineStyle.Dotted,
-      axisLabelVisible: true, title: "Direnç"
-    }));
-    ekSayac++;
-  }
+  bantCiz(destek, "#3b82f6", "Destek", true);
+  bantCiz(direnc, "#f59e0b", "Direnç", true);
+  for (var di = 0; di < ddSonCokluDestekler.length; di++) bantCiz(ddSonCokluDestekler[di], "#3b82f6", "Destek", false);
+  for (var ri = 0; ri < ddSonCokluDirencler.length; ri++) bantCiz(ddSonCokluDirencler[ri], "#f59e0b", "Direnç", false);
   } // ddSrAcik sonu
 
   // Giris/Hedef/Stop/E1/E2/E3 cizgileri, kullanicinin "Gizle" butonuyla
