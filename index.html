@@ -379,6 +379,18 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
   </div>
 </div>
 
+<div id="rehber-pencere" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:4900;align-items:center;justify-content:center;padding:16px">
+  <div style="width:100%;max-width:340px;background:#111827;border:1px solid #334155;border-radius:14px;padding:20px;color:#e2e8f0">
+    <div style="font-size:28px;line-height:1;margin-bottom:10px">&#128214;</div>
+    <div style="font-size:17px;font-weight:700;margin-bottom:6px">TradeSinyalPro'ya hoş geldin</div>
+    <div style="font-size:13px;color:#94a3b8;line-height:1.6;margin-bottom:16px">Verileri nasıl okuyacağını, E1/E2/E3 eklemelerinin ne demek olduğunu 1 dakikada anlatan kısa bir rehberimiz var. Rehbere bakmak ister misin?</div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button type="button" onclick="rehberPencereSec('bak')" style="background:#1d4ed8;border:none;color:#fff;padding:10px;border-radius:8px;font-size:14px;cursor:pointer">Rehbere bak</button>
+      <button type="button" onclick="rehberPencereSec('simdi')" style="background:transparent;border:1px solid #334155;color:#cbd5e1;padding:10px;border-radius:8px;font-size:14px;cursor:pointer">Şimdi değil</button>
+      <button type="button" onclick="rehberPencereSec('gizle')" style="background:transparent;border:none;color:#64748b;padding:6px;font-size:12px;cursor:pointer">Tekrar gösterme</button>
+    </div>
+  </div>
+</div>
 <div id="yasal-uyari-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:5000;align-items:center;justify-content:center;padding:16px">
   <div style="background:#111827;border:1px solid #1e293b;border-radius:14px;max-width:520px;width:100%;max-height:80vh;display:flex;flex-direction:column">
     <div style="padding:16px 18px;border-bottom:1px solid #1e293b;font-weight:600">Yasal Uyari</div>
@@ -441,6 +453,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
   <div class="tab" onclick="sekmeAc('analiz',this)" data-tam-erisim="1">Analiz</div>
   <div class="tab" onclick="sekmeAc('balina',this)" data-tam-erisim="1">Balina Takip</div>
   <div class="tab" onclick="sekmeAc('haberler',this)" data-tam-erisim="1">Haberler</div>
+  <div class="tab" onclick="sekmeAc('rehber',this)">Nasıl Kullanılır</div>
   <div class="tab" onclick="sekmeAc('iletisim',this)">Iletisim</div>
   <div class="tab" onclick="sekmeAc('yonetici',this)" id="yonetici-tab" style="display:none">Yonetici</div>
 </div>
@@ -792,6 +805,38 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
     <div id="portfoy-paper-icerik" style="display:none"></div>
   </div>
 
+  <div id="rehber" style="display:none">
+    <div style="max-width:760px;margin:0 auto">
+    <div style="font-size:18px;font-weight:700;color:#e2e8f0;margin:4px 0 4px">Nasıl Kullanılır</div>
+    <div style="font-size:13px;color:#64748b;margin-bottom:14px">Sitedeki verileri nasıl okuyacağını kısaca anlatır.</div>
+    <div class="stat-card" style="margin-bottom:12px;padding:16px 18px">
+      <div style="font-size:15px;font-weight:700;color:#e2e8f0;margin-bottom:8px">1) Odalar</div>
+      <div style="font-size:13px;line-height:1.75;color:#94a3b8">Veriler dört odadan gelir: Oda 1, 2, 3 ve 4. Her oda kendi yöntemiyle çalışır. Hangi odadan geldiği kartın üstündeki etikette yazar. Veriler sekmesinden odaları tek tek filtreleyebilirsin.</div>
+    </div>
+    <div class="stat-card" style="margin-bottom:12px;padding:16px 18px">
+      <div style="font-size:15px;font-weight:700;color:#e2e8f0;margin-bottom:8px">2) Bir veri kartı nasıl okunur</div>
+      <div style="font-size:13px;line-height:1.75;color:#94a3b8"><b style='color:#e2e8f0'>Yön:</b> LONG yükseliş, SHORT düşüş beklentisini gösterir.<br><b style='color:#e2e8f0'>Giriş:</b> verinin açıldığı fiyat.<br><b style='color:#4ade80'>Hedef:</b> ulaşılması beklenen fiyat.<br><b style='color:#f87171'>Stop:</b> fiyat buraya gelirse veri başarısız sayılır.<br><b style='color:#e2e8f0'>ANLIK FİYAT ve ROI:</b> güncel fiyat ve 8x kaldıraca göre anlık kâr/zarar yüzdesi. Yeşil kârda, kırmızı zarardadır.<br><b style='color:#e2e8f0'>Funding oranı:</b> vadeli işlem piyasasının anlık finansman oranıdır.<br>Karta dokunursan tam ekran grafik açılır. Grafikte çizgi çizebilir, çizdiğin çizgiyi tutup taşıyabilir veya uçlarından uzatabilirsin.</div>
+    </div>
+    <div class="stat-card" style="margin-bottom:12px;padding:16px 18px">
+      <div style="font-size:15px;font-weight:700;color:#e2e8f0;margin-bottom:8px">3) E1, E2, E3 (ekleme) ne demek?</div>
+      <div style="font-size:13px;line-height:1.75;color:#94a3b8">Fiyat girişin aksi yönüne giderse, belirli kademelerde pozisyona ekleme yapılır. Bunlar E1, E2 ve E3 kademeleridir. Her ekleme ilk giriş miktarına göre belirlenir:<br>&bull; E1: giriş kadar (+1x)<br>&bull; E2: girişin 2 katı (+2x)<br>&bull; E3: girişin 4 katı (+4x)<br>Örnek: 10 USDT ile girildiyse E1'de +10, E2'de +20, E3'te +40 USDT eklenir. Toplam pozisyon sırayla 10, 20, 40 ve 80 USDT olur. Kademeye ulaşılan satırın üzeri çizilir. Eklemeler pozisyon riskini büyüttüğü için kendi bütçene göre karar ver.</div>
+    </div>
+    <div class="stat-card" style="margin-bottom:12px;padding:16px 18px">
+      <div style="font-size:15px;font-weight:700;color:#e2e8f0;margin-bottom:8px">4) BAŞARILI ve BAŞARISIZ</div>
+      <div style="font-size:13px;line-height:1.75;color:#94a3b8">BAŞARILI: veri hedefe ulaştı. BAŞARISIZ: veri stop seviyesine ulaştı. Geçmiş sekmesinde kapanan verileri odalara göre görebilir, başarı oranlarına bakabilirsin. Performans ve Coin Performans sekmeleri bu sonuçları özetler.</div>
+    </div>
+    <div class="stat-card" style="margin-bottom:12px;padding:16px 18px">
+      <div style="font-size:15px;font-weight:700;color:#e2e8f0;margin-bottom:8px">5) Diğer sekmeler</div>
+      <div style="font-size:13px;line-height:1.75;color:#94a3b8"><b style='color:#e2e8f0'>Seviye Uyarıları:</b> bir coin önemli bir destek veya direnç seviyesine yaklaşınca uyarı verir. Kart önce &quot;Takipte&quot; görünür, sonuçlanınca &quot;Sonuçlandı&quot; olur.<br><b style='color:#e2e8f0'>Destek/Direnç ve Grafik:</b> istediğin coinin seviyelerini ve grafiğini incelersin.<br><b style='color:#e2e8f0'>Balina Takip:</b> büyük işlemleri ve likidasyonları gösterir.<br><b style='color:#e2e8f0'>Üstteki arama kutusu:</b> bir coin yazınca o coinin tüm verilerini tek yerde toplar.</div>
+    </div>
+    <div class="stat-card" style="margin-bottom:12px;padding:16px 18px">
+      <div style="font-size:15px;font-weight:700;color:#e2e8f0;margin-bottom:8px">Önemli</div>
+      <div style="font-size:13px;line-height:1.75;color:#94a3b8">Bu sitedeki tüm bilgiler bilgilendirme amaçlıdır, yatırım tavsiyesi değildir. Kripto para piyasaları yüksek risk taşır. Kaldıraçlı işlemlerde sermayenin tamamını kaybedebilirsin. Karar vermeden önce kendi araştırmanı yap ve yalnızca kaybetmeyi göze alabileceğin miktarla işlem yap.</div>
+    </div>
+    <div style="text-align:center;margin:6px 0 4px"><a href="javascript:void(0)" onclick="rehberTekrarGoster()" style="font-size:12px;color:#64748b;text-decoration:underline">İlk giriş penceresini tekrar etkinleştir</a></div>
+    </div>
+  </div>
+
   <div id="iletisim" style="display:none">
     <div class="stat-card" style="text-align:center;padding:32px 20px">
       <div style="font-size:15px;margin-bottom:16px;color:#94a3b8">Sorularınız, üyelik onayı veya destek için bize ulaşabilirsiniz.</div>
@@ -919,7 +964,7 @@ var misafirModu = false;
 // Misafir (uye olmayan) ziyaretcinin GERCEK icerikle gorebilecegi sekmeler -
 // geri kalani (Veriler, Destek/Direnç, Piyasa, Analiz, Balina Takip,
 // Haberler, Yonetici) sekmeye tiklandiginda "uye olmanız gerekmektedir" yazisi gosterir.
-var MISAFIR_IZINLI_SEKMELER = ["genelbakis", "seviye", "portfoy", "performans", "coinperformans", "gecmis", "rapor", "iletisim"];
+var MISAFIR_IZINLI_SEKMELER = ["genelbakis", "seviye", "portfoy", "performans", "coinperformans", "gecmis", "rapor", "rehber", "iletisim"];
 var sessizSaatBaslangic = null;
 var sessizSaatBitis = null;
 var hesapKalanGun = null;
@@ -2953,9 +2998,9 @@ function kartLwGrafikGuncelle(sembol, oncedenYakalananScrollTop) {
       ekle(sinyal.giris || sinyal.maliyet, "#e2e8f0", "Giris", LightweightCharts.LineStyle.Solid);
       ekle(sinyal.hedef, "#4ade80", "Hedef", LightweightCharts.LineStyle.Solid);
       ekle(sinyal.stop, "#f87171", "Stop", LightweightCharts.LineStyle.Solid);
-      ekle(sinyal.e1, "#fbbf24", "E1", LightweightCharts.LineStyle.Dotted);
-      ekle(sinyal.e2, "#fbbf24", "E2", LightweightCharts.LineStyle.Dotted);
-      ekle(sinyal.e3, "#fbbf24", "E3", LightweightCharts.LineStyle.Dotted);
+      ekle(sinyal.e1, "#fbbf24", "E1 +1x", LightweightCharts.LineStyle.Dotted);
+      ekle(sinyal.e2, "#fbbf24", "E2 +2x", LightweightCharts.LineStyle.Dotted);
+      ekle(sinyal.e3, "#fbbf24", "E3 +4x", LightweightCharts.LineStyle.Dotted);
     }
 
     if (kartZatenAcikMi) {
@@ -4647,16 +4692,16 @@ function sinyalleriGoster() {
       { etiket: "Hedef", deger: (s.hedef || "-"), renk: "green" },
       { etiket: "Stop", deger: (s.stop || "-"), renk: "red" }
     ];
-    if (s.e1) satirlar.push({ etiket: "E1", deger: s.e1, renk: "blue", cizgi: asamaSayisi >= 1 });
-    if (s.e2) satirlar.push({ etiket: "E2", deger: s.e2, renk: "blue", cizgi: asamaSayisi >= 2 });
-    if (s.e3) satirlar.push({ etiket: "E3", deger: s.e3, renk: "blue", cizgi: asamaSayisi >= 3 });
+    if (s.e1) satirlar.push({ etiket: "E1", deger: s.e1, renk: "blue", cizgi: asamaSayisi >= 1, ekleme: 1 });
+    if (s.e2) satirlar.push({ etiket: "E2", deger: s.e2, renk: "blue", cizgi: asamaSayisi >= 2, ekleme: 2 });
+    if (s.e3) satirlar.push({ etiket: "E3", deger: s.e3, renk: "blue", cizgi: asamaSayisi >= 3, ekleme: 3 });
 
     var satirlarHtml = "";
     for (var r = 0; r < satirlar.length; r++) {
       var sr = satirlar[r];
       var stil = sr.cizgi ? "text-decoration:line-through;opacity:0.65" : "";
       satirlarHtml += '<div style="display:flex;justify-content:space-between;align-items:baseline;line-height:22px">';
-      satirlarHtml += '<span style="font-size:12px;color:#64748b">' + sr.etiket + '</span>';
+      satirlarHtml += '<span style="font-size:12px;color:#64748b">' + sr.etiket + (sr.ekleme ? eklemeEtiketiHtml(sr.ekleme) : "") + '</span>';
       satirlarHtml += '<span class="sig-val ' + sr.renk + ' kopyalanabilir" style="' + stil + '" onclick="fiyatKopyala(\'' + sr.deger + '\', this)">' + sr.deger + '</span>';
       satirlarHtml += '</div>';
     }
@@ -4675,9 +4720,10 @@ function sinyalleriGoster() {
       genisBilgiHtml += ddSeviyeSatiri("Giris/Maliyet", (s.giris || s.maliyet || "-"), "#e2e8f0");
       genisBilgiHtml += ddSeviyeSatiri("Hedef (TP)", (s.hedef || "-"), "#4ade80");
       genisBilgiHtml += ddSeviyeSatiri("Stop", (s.stop || "-"), "#f87171");
-      if (s.e1) genisBilgiHtml += ddSeviyeSatiri("E1", s.e1, "#fbbf24");
-      if (s.e2) genisBilgiHtml += ddSeviyeSatiri("E2", s.e2, "#fbbf24");
-      if (s.e3) genisBilgiHtml += ddSeviyeSatiri("E3", s.e3, "#fbbf24");
+      if (s.e1) genisBilgiHtml += ddSeviyeSatiri("E1" + eklemeEtiketiHtml(1), s.e1, "#fbbf24");
+      if (s.e2) genisBilgiHtml += ddSeviyeSatiri("E2" + eklemeEtiketiHtml(2), s.e2, "#fbbf24");
+      if (s.e3) genisBilgiHtml += ddSeviyeSatiri("E3" + eklemeEtiketiHtml(3), s.e3, "#fbbf24");
+      if (s.e1 || s.e2 || s.e3) genisBilgiHtml += eklemeNotuHtml();
       if (pnlYuzde !== null) {
         genisBilgiHtml += '<div style="margin-top:6px;padding-top:6px;border-top:1px dashed #1e293b;display:flex;justify-content:space-between">' +
           '<span>Pozisyon Durumu</span><span style="font-weight:700;color:' + (pnlPozitif ? "#4ade80" : "#f87171") + '">' +
@@ -10038,6 +10084,18 @@ function ddSeviyeYaz(deger, ornekFiyat) {
   return parseFloat(deger).toFixed(fiyatPriceFormatAyari(ornekFiyat).precision);
 }
 
+// E1/E2/E3 ekleme kademeleri: her ekleme, ilk giris miktarinin 1 / 2 / 4 kati kadardir
+var EKLEME_KATLARI = { 1: 1, 2: 2, 3: 4 };
+function eklemeEtiketiHtml(n) {
+  var k = EKLEME_KATLARI[n];
+  if (!k) return "";
+  return ' <span title="Bu kademede, ilk giris miktarinin ' + k + ' kati kadar ekleme yapilir" style="font-size:10px;font-weight:600;background:rgba(251,191,36,0.15);color:#fbbf24;padding:1px 6px;border-radius:5px;margin-left:4px;white-space:nowrap">+' + k + 'x</span>';
+}
+function eklemeNotuHtml() {
+  return '<div style="margin-top:8px;padding:8px 10px;background:#0f172a;border:1px dashed #334155;border-radius:8px;font-size:11.5px;line-height:1.6;color:#94a3b8">' +
+    'Ekleme miktarları ilk giriş miktarına göre belirlenir: E1 +1x, E2 +2x, E3 +4x. Örnek: 10 USDT ile girildiyse E1\'de +10, E2\'de +20, E3\'te +40 USDT eklenir (toplam pozisyon 10, 20, 40, 80 USDT).</div>';
+}
+
 function ddSeviyeSatiri(etiket, deger, renk) {
   if (deger === null || deger === undefined) return "";
   return '<div style="display:flex;justify-content:space-between;padding:3px 0">' +
@@ -10130,9 +10188,10 @@ function ddYukle(symbol) {
         detayHtml += ddSeviyeSatiri("Giriş/Maliyet", acikSinyal.maliyet, "#e2e8f0");
         detayHtml += ddSeviyeSatiri("Hedef (TP)", acikSinyal.hedef, "#4ade80");
         detayHtml += ddSeviyeSatiri("Stop", acikSinyal.stop, "#f87171");
-        detayHtml += ddSeviyeSatiri("E1", acikSinyal.e1, "#fbbf24");
-        detayHtml += ddSeviyeSatiri("E2", acikSinyal.e2, "#fbbf24");
-        detayHtml += ddSeviyeSatiri("E3", acikSinyal.e3, "#fbbf24");
+        detayHtml += ddSeviyeSatiri("E1" + eklemeEtiketiHtml(1), acikSinyal.e1, "#fbbf24");
+        detayHtml += ddSeviyeSatiri("E2" + eklemeEtiketiHtml(2), acikSinyal.e2, "#fbbf24");
+        detayHtml += ddSeviyeSatiri("E3" + eklemeEtiketiHtml(3), acikSinyal.e3, "#fbbf24");
+        if (acikSinyal.e1 || acikSinyal.e2 || acikSinyal.e3) detayHtml += eklemeNotuHtml();
 
         // Pozisyon Durumu: mevcut sinyal kartlarindaki (sinyalKartOlustur)
         // ile BIREBIR AYNI formul - ham fiyat farki * 8x sabit kaldirac (LEV).
@@ -10596,9 +10655,9 @@ function ddPriceLinelerCiz(acikSinyal, destek, direnc) {
     ekle(acikSinyal.maliyet, "#e2e8f0", "Giriş", LightweightCharts.LineStyle.Solid);
     ekle(acikSinyal.hedef, "#4ade80", "Hedef", LightweightCharts.LineStyle.Solid);
     ekle(acikSinyal.stop, "#f87171", "Stop", LightweightCharts.LineStyle.Solid);
-    ekle(acikSinyal.e1, "#fbbf24", "E1", LightweightCharts.LineStyle.Dotted);
-    ekle(acikSinyal.e2, "#fbbf24", "E2", LightweightCharts.LineStyle.Dotted);
-    ekle(acikSinyal.e3, "#fbbf24", "E3", LightweightCharts.LineStyle.Dotted);
+    ekle(acikSinyal.e1, "#fbbf24", "E1 +1x", LightweightCharts.LineStyle.Dotted);
+    ekle(acikSinyal.e2, "#fbbf24", "E2 +2x", LightweightCharts.LineStyle.Dotted);
+    ekle(acikSinyal.e3, "#fbbf24", "E3 +4x", LightweightCharts.LineStyle.Dotted);
   }
 }
 
@@ -11185,6 +11244,39 @@ function zorunluSifreDegistirGonder() {
   xhr.send(JSON.stringify({ eski_sifre: window._zorunluEskiSifre, yeni_sifre: yeni }));
 }
 
+// ---------- Nasil Kullanilir: ilk giris penceresi ----------
+function rehberOku(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function rehberYaz(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+function rehberPencereBelki() {
+  if (misafirModu) return;
+  if (rehberOku("ts_rehber_gizle") === "1") return;
+  try { if (sessionStorage.getItem("ts_rehber_simdi_degil") === "1") return; } catch (e) {}
+  var yasal = document.getElementById("yasal-uyari-modal");
+  if (yasal && yasal.style.display === "flex") return;
+  var el = document.getElementById("rehber-pencere");
+  if (el) el.style.display = "flex";
+}
+
+function rehberPencereSec(secim) {
+  var el = document.getElementById("rehber-pencere");
+  if (el) el.style.display = "none";
+  if (secim === "gizle" || secim === "bak") rehberYaz("ts_rehber_gizle", "1");
+  if (secim === "simdi") { try { sessionStorage.setItem("ts_rehber_simdi_degil", "1"); } catch (e) {} }
+  if (secim === "bak") {
+    var tablar = document.querySelectorAll("#tabs-alani .tab");
+    for (var i = 0; i < tablar.length; i++) {
+      if ((tablar[i].getAttribute("onclick") || "").indexOf("'rehber'") !== -1) { sekmeAc("rehber", tablar[i]); break; }
+    }
+  }
+}
+
+function rehberTekrarGoster() {
+  try { localStorage.removeItem("ts_rehber_gizle"); sessionStorage.removeItem("ts_rehber_simdi_degil"); } catch (e) {}
+  var el = document.getElementById("rehber-pencere");
+  if (el) el.style.display = "flex";
+}
+
 function girisBasarili() {
   document.getElementById("auth-ekrani").style.display = "none";
   document.getElementById("app-icerik").style.display = "block";
@@ -11200,6 +11292,7 @@ function girisBasarili() {
   setInterval(veriYukle, 10000);
   // Bildirime tiklayarak (site kapaliyken) acildiysa ilgili sekmeye/coine git
   if (bekleyenGit) { var gitP = bekleyenGit; bekleyenGit = null; bildirimdenGit(gitP); }
+  else setTimeout(rehberPencereBelki, 1500);
 }
 
 function ziyaretKaydet(kullaniciAdi) {
