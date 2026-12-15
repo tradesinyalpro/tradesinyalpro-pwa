@@ -4784,7 +4784,12 @@ function sinyalleriGoster() {
         '<button class="bot-btn" style="flex:1;font-size:11.5px" onclick="event.stopPropagation();yoneticiKartKapat(' + kapAt + ',\'tp\')">✅ BAŞARILI kapat</button>' +
         '<button class="bot-btn" style="flex:1;font-size:11.5px" onclick="event.stopPropagation();yoneticiKartKapat(' + kapAt + ',\'stop\')">🛑 BAŞARISIZ kapat</button></div>';
     }
-    html += '<div class="sig-time">' + (s.zaman || "") + '</div></div>';
+    if (s.e1 || s.e2 || s.e3) {
+      html += '<div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin-top:8px"><span class="sig-time" style="margin-top:0">' + (s.zaman || "") + '</span>' +
+        '<span style="font-size:11px;color:#94a3b8">Örnek: Giriş 10 USDT · E1 10 USDT · E2 20 USDT · E3 40 USDT</span></div></div>';
+    } else {
+      html += '<div class="sig-time">' + (s.zaman || "") + '</div></div>';
+    }
   }
   if (hepsi.length === 0) html = '<div class="empty">Su an aktif veri yok</div>';
   // ONEMLI: Acik bir grafik karti varsa, tum listeyi yok eden innerHTML
