@@ -739,6 +739,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
     </div>
     <div id="grf-son-coinler" class="grf-sadece-tam" style="gap:6px;margin-bottom:6px;overflow-x:auto;white-space:nowrap"></div>
     <div class="bot-filter" id="grf-zaman-alani" style="margin-bottom:8px">
+      <button class="bot-btn" onclick="grfZamanSec('1m',this)">1 Dk</button>
       <button class="bot-btn" onclick="grfZamanSec('5m',this)">5 Dk</button>
       <button class="bot-btn" onclick="grfZamanSec('15m',this)">15 Dk</button>
       <button class="bot-btn active" onclick="grfZamanSec('1h',this)">1 Saat</button>
@@ -7469,6 +7470,7 @@ function sekmeAc(id, el) {
     else if (yoneticiAltSekme === "yayin") yayinEkraniBaslat();
     else { srDurumGoster(); botDurumuGoster(); pushDurumGoster(); buyumePaneliGoster(); bakimModuGoster(); guvenlikPaneliGoster(); guvenlikHaritasiGoster(); }
   }
+  if (id !== "grafik") grfAkisDurdur();   // grafik sekmesinden cikinca canli akis kapanir
   if (id !== "yonetici") yayinEkraniDurdur();   // baska sekmeye gecince canli akislar kapanir
   if (id === "piyasa") altinFiyatlariGoster();
   if (id === "genelbakis") genelBakisDoldur("genelbakis-icerik");
@@ -7614,7 +7616,7 @@ var GRF = {
   canvas: null, ctx: null,
   funding: null, fundingCoin: "", fundingSayac: 0, kanalAdim: 0, limit: 50, sunucuCoin: "", kayitZamani: null, imlec: null, tam: false, rsiChart: null, rsiSeri: null, rsiH: 150, rsiKilit: false
 };
-var GRF_ADIM = { "5m": 300, "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400, "1w": 604800 };
+var GRF_ADIM = { "1m": 60, "5m": 300, "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400, "1w": 604800 };
 var GRF_TR_FARK = 3 * 60 * 60;
 
 function grafikSekmeAc() {
@@ -7636,12 +7638,19 @@ function grafikSekmeAc() {
   if (!GRF.canliSayac) {
     GRF.canliSayac = setInterval(function() {
       if (aktifSekme !== "grafik") return;
-      grfCanliYenile();
+      if (!grfAkisCanliMi()) grfCanliYenile();
       GRF.fundingSayac++;
       if (GRF.fundingSayac % 6 === 0) grfFundingCek(GRF.coin);   // yaklasik dakikada bir
     }, 10000);
   }
   if (!GRF.donguAktif) { GRF.donguAktif = true; requestAnimationFrame(grfDongu); }
+  if (!GRF.gorunurlukDinleyici) {
+    GRF.gorunurlukDinleyici = true;
+    document.addEventListener("visibilitychange", function() {
+      if (document.hidden) grfAkisDurdur();
+      else if (aktifSekme === "grafik" && GRF.chart && GRF.mumlar.length) { grfCanliYenile(); grfAkisBaslat(); }
+    });
+  }
 }
 
 function grfKurulum() {
@@ -7862,6 +7871,7 @@ function grfYukle(coinDegisti) {
   var bilgi = document.getElementById("grf-bilgi");
   var coin = GRF.coin, zaman = GRF.zaman;
   var id = ++GRF.istek;
+  grfAkisDurdur();
   document.getElementById("grf-secili-coin").textContent = coin;
   var xhr = new XMLHttpRequest();
   xhr.open("GET", "https://fapi.binance.com/fapi/v1/klines?symbol=" + coin + "&interval=" + zaman + "&limit=1000", true);
@@ -7901,6 +7911,7 @@ function grfYukle(coinDegisti) {
     grfBilgiYaz();
     grfRsiGuncelle();
     GRF.versiyon++;
+    grfAkisBaslat();
   };
   xhr.onerror = function() {
     if (id !== GRF.istek) return;
@@ -7922,15 +7933,7 @@ function grfCanliYenile() {
     for (var i = 0; i < ham.length; i++) {
       var m = ham[i];
       var mum = { time: Math.floor(m[0] / 1000) + GRF_TR_FARK, open: parseFloat(m[1]), high: parseFloat(m[2]), low: parseFloat(m[3]), close: parseFloat(m[4]) };
-      var vol = parseFloat(m[5]);
-      var sonMum = GRF.mumlar[GRF.mumlar.length - 1];
-      if (mum.time === sonMum.time) {
-        GRF.mumlar[GRF.mumlar.length - 1] = mum; GRF.hacimler[GRF.hacimler.length - 1] = vol;
-      } else if (mum.time > sonMum.time) {
-        GRF.mumlar.push(mum); GRF.hacimler.push(vol);
-      } else { continue; }
-      GRF.seri.update(mum);
-      if (GRF.hacimSeri) GRF.hacimSeri.update({ time: mum.time, value: vol, color: mum.close >= mum.open ? "rgba(74,222,128,0.35)" : "rgba(248,113,113,0.35)" });
+      grfMumUygula(mum, parseFloat(m[5]));
     }
     grfTabloCiz();
     grfBilgiYaz();
@@ -7938,6 +7941,99 @@ function grfCanliYenile() {
     GRF.versiyon++;
   };
   xhr.send();
+}
+
+// Tek bir (guncel) mumu grafige isler. true: uygulandi
+function grfMumUygula(mum, vol) {
+  var sonMum = GRF.mumlar[GRF.mumlar.length - 1];
+  if (mum.time === sonMum.time) {
+    GRF.mumlar[GRF.mumlar.length - 1] = mum; GRF.hacimler[GRF.hacimler.length - 1] = vol;
+  } else if (mum.time > sonMum.time) {
+    GRF.mumlar.push(mum); GRF.hacimler.push(vol);
+  } else { return false; }
+  GRF.seri.update(mum);
+  if (GRF.hacimSeri) GRF.hacimSeri.update({ time: mum.time, value: vol, color: mum.close >= mum.open ? "rgba(74,222,128,0.35)" : "rgba(248,113,113,0.35)" });
+  return true;
+}
+
+// ---------- Canli akis (WebSocket) ----------
+// Binance'in kline akisi dogrudan tarayicidan dinlenir (sunucumuz araya girmez, REST limiti harcanmaz).
+// Akis calisirken 10 sn'lik REST yenilemesi atlanir; akis kopar/engellenirse REST yenileme otomatik devreye girer.
+var GRF_AKIS_YOLLARI = ["wss://fstream.binance.com/market/stream?streams=", "wss://fstream.binance.com/stream?streams="];
+
+function grfAkisCanliMi() {
+  return !!(GRF && GRF.akis && GRF.akis.sonMesaj && Date.now() - GRF.akis.sonMesaj < 15000);
+}
+
+function grfAkisDurdur() {
+  if (!GRF) return;
+  var a = GRF.akis; GRF.akis = null;
+  if (!a) return;
+  a.kapali = true;
+  clearTimeout(a.yenidenZamani); clearInterval(a.bekci);
+  if (a.ws) { try { a.ws.onopen = a.ws.onmessage = a.ws.onerror = a.ws.onclose = null; a.ws.close(); } catch (e) {} }
+}
+
+function grfAkisBaslat() {
+  grfAkisDurdur();
+  if (aktifSekme !== "grafik" || document.hidden || !GRF.mumlar.length || typeof WebSocket === "undefined") return;
+  var a = { coin: GRF.coin, zaman: GRF.zaman, yol: 0, hata: 0, sonMesaj: 0, acildi: 0, ws: null, kapali: false, yenidenZamani: 0, bekci: 0 };
+  GRF.akis = a;
+  a.bekci = setInterval(function() {
+    if (a.kapali || !a.ws) return;
+    var ref = a.sonMesaj || a.acildi;
+    if (ref && Date.now() - ref > 20000) { try { a.ws.close(); } catch (e) {} }   // sessiz kalan baglanti: yeniden kur
+  }, 5000);
+  grfAkisBaglan(a);
+}
+
+function grfAkisBaglan(a) {
+  if (a.kapali) return;
+  var ws;
+  try { ws = new WebSocket(GRF_AKIS_YOLLARI[a.yol % GRF_AKIS_YOLLARI.length] + a.coin.toLowerCase() + "@kline_" + a.zaman); }
+  catch (e) { grfAkisYenidenDene(a); return; }
+  a.ws = ws; a.acildi = Date.now(); a.sonMesaj = 0;
+  ws.onopen = function() { if (!a.kapali) grfCanliYenile(); };   // kopma sirasinda kacan mumlari tamamla
+  ws.onmessage = function(ev) {
+    if (a.kapali || GRF.akis !== a) return;
+    var d; try { d = JSON.parse(ev.data); } catch (e) { return; }
+    var k = d && (d.data ? d.data.k : d.k);
+    if (!k) return;
+    a.sonMesaj = Date.now(); a.hata = 0;
+    if (a.coin !== GRF.coin || a.zaman !== GRF.zaman || !GRF.mumlar.length) return;
+    var mum = { time: Math.floor(k.t / 1000) + GRF_TR_FARK, open: parseFloat(k.o), high: parseFloat(k.h), low: parseFloat(k.l), close: parseFloat(k.c) };
+    if (mum.time && grfMumUygula(mum, parseFloat(k.v))) grfAkisCizBekle();
+  };
+  ws.onerror = function() {};
+  ws.onclose = function() {
+    if (a.kapali || GRF.akis !== a) return;
+    if (!a.sonMesaj) a.yol++;   // hic veri gelmediyse diger adresi dene
+    grfAkisYenidenDene(a);
+  };
+}
+
+function grfAkisYenidenDene(a) {
+  if (a.kapali) return;
+  a.hata++;
+  clearTimeout(a.yenidenZamani);
+  a.yenidenZamani = setTimeout(function() {
+    if (a.kapali || GRF.akis !== a || aktifSekme !== "grafik" || document.hidden) return;
+    grfAkisBaglan(a);
+  }, Math.min(15000, 1500 * a.hata));
+}
+
+// Ekrana yansitma saniyede en fazla ~4 kez (telefon pil/islemcisi icin); gosterge tablosu ~saniyede bir
+function grfAkisCizBekle() {
+  if (GRF.akisCizZamani) return;
+  GRF.akisCizZamani = setTimeout(function() {
+    GRF.akisCizZamani = 0;
+    if (aktifSekme !== "grafik") return;
+    GRF.akisSayac = (GRF.akisSayac || 0) + 1;
+    if (GRF.akisSayac % 4 === 0) grfTabloCiz();
+    grfBilgiYaz();
+    if (GRF.tam) grfRsiGuncelle();
+    GRF.versiyon++;
+  }, 250);
 }
 
 // ---------- Secimler ----------
