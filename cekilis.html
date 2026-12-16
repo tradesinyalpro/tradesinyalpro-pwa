@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0a0f1e">
+<title>Çekilişe Katıl | TradeSinyalPro</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: #05080f; color: #e2e8f0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .kutu { width: 100%; max-width: 380px; background: #111827; border: 1px solid #334155; border-radius: 14px; padding: 22px 20px; }
+  .marka { font-size: 13px; font-weight: 700; color: #94a3b8; margin-bottom: 14px; }
+  .marka b { color: #60a5fa; }
+  h1 { font-size: 19px; margin: 0 0 6px; }
+  .aciklama { font-size: 13px; color: #94a3b8; line-height: 1.6; margin-bottom: 16px; }
+  label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 4px; }
+  input { width: 100%; background: #0a0f1e; border: 1px solid #334155; border-radius: 8px; padding: 11px 12px; font-size: 15px; color: #e2e8f0; margin-bottom: 14px; outline: none; }
+  input:focus { border-color: #3b82f6; }
+  button { width: 100%; background: #1d4ed8; color: #fff; border: none; border-radius: 8px; padding: 12px; font-size: 15px; cursor: pointer; }
+  button:disabled { opacity: 0.6; cursor: default; }
+  .mesaj { font-size: 13px; line-height: 1.6; border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; display: none; }
+  .mesaj.hata { display: block; background: rgba(248,113,113,0.12); color: #fca5a5; }
+  .mesaj.tamam { display: block; background: rgba(74,222,128,0.12); color: #86efac; }
+  .kapali { font-size: 14px; color: #fbbf24; background: rgba(251,191,36,0.1); border-radius: 8px; padding: 12px; line-height: 1.6; }
+  .yasal { font-size: 11px; color: #64748b; line-height: 1.6; margin-top: 14px; }
+</style>
+</head>
+<body>
+<div class="kutu">
+  <div class="marka">Trade<b>Sinyal</b>Pro</div>
+  <h1>Çekilişe katıl</h1>
+  <div class="aciklama">Canlı yayında söylenen kod kelimeyi ve YouTube kullanıcı adını yaz. Her kişi tek hesapla katılabilir.</div>
+
+  <div id="kapali" class="kapali" style="display:none">Çekiliş kayıtları şu an kapalı. Yayında kayıtlar açıldığında bu sayfayı yenile.</div>
+
+  <form id="form" style="display:none" autocomplete="off">
+    <label for="ad">YouTube kullanıcı adı</label>
+    <input id="ad" type="text" maxlength="60" placeholder="@kullaniciadi" required>
+    <label for="kod">Yayındaki kod kelime</label>
+    <input id="kod" type="text" maxlength="40" placeholder="Kodu yayında söylüyorum" autocapitalize="off" required>
+    <div id="mesaj" class="mesaj"></div>
+    <button id="gonder" type="submit">Katıl</button>
+  </form>
+
+  <div class="yasal">Çekiliş güvenliği için IP adresin ve cihaz bilgin kaydedilir, çekilişten sonra silinir. Birden fazla hesapla katılım tespit edilirse tüm kayıtlar geçersiz sayılır.</div>
+</div>
+
+<script>
+var API = "https://abundant-light-production-fb25.up.railway.app";
+
+function cihazKimligi() {
+  try {
+    var k = localStorage.getItem("cekilis_cihaz");
+    if (k) return k;
+    var yeni = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2));
+    localStorage.setItem("cekilis_cihaz", yeni);
+    return yeni;
+  } catch (e) { return ""; }
+}
+
+function mesajYaz(tur, metin) {
+  var m = document.getElementById("mesaj");
+  m.className = "mesaj " + tur;
+  m.textContent = metin;
+}
+
+function durumKontrol() {
+  var xhr = new XMLHttpRequest();
+  xhr.open("GET", API + "/cekilis/durum", true);
+  xhr.onload = function() {
+    var j = null; try { j = JSON.parse(xhr.responseText); } catch (e) {}
+    var acik = !!(j && j.acik);
+    document.getElementById("kapali").style.display = acik ? "none" : "block";
+    document.getElementById("form").style.display = acik ? "block" : "none";
+  };
+  xhr.onerror = function() {
+    document.getElementById("kapali").textContent = "Sunucuya ulaşılamadı. İnternetini kontrol edip sayfayı yenile.";
+    document.getElementById("kapali").style.display = "block";
+  };
+  xhr.send();
+}
+
+document.getElementById("form").addEventListener("submit", function(e) {
+  e.preventDefault();
+  var btn = document.getElementById("gonder");
+  btn.disabled = true;
+  mesajYaz("", "");
+  document.getElementById("mesaj").style.display = "none";
+  var xhr = new XMLHttpRequest();
+  xhr.open("POST", API + "/cekilis/kayit", true);
+  xhr.setRequestHeader("Content-Type", "application/json");
+  xhr.onload = function() {
+    var j = null; try { j = JSON.parse(xhr.responseText); } catch (er) {}
+    btn.disabled = false;
+    if (xhr.status === 200 && j) {
+      mesajYaz("tamam", j.mesaj || "Kaydın alındı.");
+      btn.textContent = "Kaydın alındı";
+      btn.disabled = true;
+    } else {
+      mesajYaz("hata", (j && j.hata) || "Kayıt yapılamadı. Biraz sonra tekrar dene.");
+      if (xhr.status === 403) durumKontrol();
+    }
+  };
+  xhr.onerror = function() { btn.disabled = false; mesajYaz("hata", "Sunucuya ulaşılamadı. İnternetini kontrol et."); };
+  xhr.send(JSON.stringify({
+    ad: document.getElementById("ad").value,
+    kod: document.getElementById("kod").value,
+    cihaz: cihazKimligi()
+  }));
+});
+
+durumKontrol();
+</script>
+</body>
+</html>
