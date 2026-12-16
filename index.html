@@ -851,6 +851,34 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
       <button class="bot-btn" id="yonetici-alt-bist" onclick="yoneticiAltSekmeSec('bist')">BIST Analiz</button>
       <button class="bot-btn" id="yonetici-alt-pozisyon" onclick="yoneticiAltSekmeSec('pozisyon')">Pozisyonlar</button>
       <button class="bot-btn" id="yonetici-alt-yayin" onclick="yoneticiAltSekmeSec('yayin')">Yayın Ekranı</button>
+      <button class="bot-btn" id="yonetici-alt-cekilis" onclick="yoneticiAltSekmeSec('cekilis')">Çekiliş</button>
+    </div>
+
+    <div id="yonetici-cekilis-icerik" style="display:none">
+      <div style="background:#111827;border:1px solid #1e293b;border-radius:12px;padding:12px;margin-bottom:12px">
+        <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
+          <div style="flex:1;min-width:150px">
+            <div style="font-size:11px;color:#94a3b8;margin-bottom:4px">Kod kelime (yayında söyle)</div>
+            <input id="cekilis-kod" type="text" maxlength="40" placeholder="örn. mavi-kartal" style="width:100%;box-sizing:border-box;background:#0a0f1e;border:1px solid #334155;border-radius:8px;padding:8px 10px;font-size:14px;color:#e2e8f0">
+          </div>
+          <div style="width:80px">
+            <div style="font-size:11px;color:#94a3b8;margin-bottom:4px">Kazanan</div>
+            <input id="cekilis-kazanan" type="number" min="1" max="20" value="2" style="width:100%;box-sizing:border-box;background:#0a0f1e;border:1px solid #334155;border-radius:8px;padding:8px 10px;font-size:14px;color:#e2e8f0">
+          </div>
+          <button class="bot-btn" onclick="cekilisAyarKaydet()">Kaydet</button>
+          <button class="bot-btn" id="cekilis-acik-btn" onclick="cekilisAcKapa()">Kayıtlar kapalı</button>
+        </div>
+        <div style="font-size:11.5px;color:#64748b;margin-top:8px;line-height:1.6">Katılım adresi: <b style="color:#94a3b8">tradesinyal.pro/cekilis</b> <a href="javascript:void(0)" onclick="cekilisAdresKopyala()" style="color:#60a5fa;margin-left:6px">Kopyala</a>. Kod kelimeyi değiştirirsen eski kodu bilenler artık kayıt olamaz.</div>
+      </div>
+      <div id="cekilis-istatistik" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px"></div>
+      <div id="cekilis-kazananlar" style="margin-bottom:12px"></div>
+      <div id="cekilis-liste" style="background:#111827;border:1px solid #1e293b;border-radius:12px;overflow:hidden"></div>
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+        <button class="bot-btn active" onclick="cekilisCek()">Çekiliş yap</button>
+        <button class="bot-btn" onclick="cekilisIpSil()" style="color:#fca5a5">IP'leri sil</button>
+        <button class="bot-btn" onclick="cekilisSifirla()" style="color:#fca5a5">Yeni çekiliş (hepsini temizle)</button>
+      </div>
+      <div style="font-size:11.5px;color:#64748b;margin-top:8px;line-height:1.6">Aynı IP, aynı YouTube adı veya aynı cihazdan gelen kayıtlar işaretlenir ve çekilişe otomatik katılmaz. Ev internetini paylaşan gerçek kişiler olabilir; uygun görürsen "Kabul" ile dahil et. Çekilişten sonra "IP'leri sil"i kullan.</div>
     </div>
 
     <div id="yonetici-yayin-icerik" style="display:none">
@@ -3925,12 +3953,147 @@ function referansLinkKopyala() {
 var portfoyAltSekme = "takip";
 var yoneticiAltSekme = "genel";
 
+// ==================== CANLI YAYIN CEKILISI (yonetici) ====================
+var cekilisVeri = null, cekilisSayac = null, cekilisIlkYuklendi = false;
+
+function cekilisIstek(yontem, yol, govde, cb) {
+  var xhr = new XMLHttpRequest();
+  xhr.open(yontem, API + yol, true);
+  xhr.setRequestHeader("Content-Type", "application/json");
+  xhr.setRequestHeader("X-Auth-Token", authToken || "");
+  xhr.onload = function() {
+    var j = null; try { j = JSON.parse(xhr.responseText); } catch (e) {}
+    cb(xhr.status, j);
+  };
+  xhr.onerror = function() { cb(0, null); };
+  xhr.send(govde ? JSON.stringify(govde) : null);
+}
+
+function cekilisBaslat() {
+  cekilisIlkYuklendi = false;
+  cekilisYukle();
+  if (cekilisSayac) clearInterval(cekilisSayac);
+  cekilisSayac = setInterval(function() {
+    if (aktifSekme !== "yonetici" || yoneticiAltSekme !== "cekilis") { clearInterval(cekilisSayac); cekilisSayac = null; return; }
+    cekilisYukle();
+  }, 5000);
+}
+
+function cekilisYukle() {
+  cekilisIstek("GET", "/admin/cekilis", null, function(st, j) {
+    if (st !== 200 || !j) return;
+    cekilisVeri = j;
+    if (!cekilisIlkYuklendi) {
+      cekilisIlkYuklendi = true;
+      document.getElementById("cekilis-kod").value = j.kod || "";
+      document.getElementById("cekilis-kazanan").value = j.kazanan_sayisi || 2;
+    }
+    cekilisCiz();
+  });
+}
+
+function cekilisCevap(st, j) {
+  if (st === 200 && j) { cekilisVeri = j; cekilisCiz(); return true; }
+  alert((j && j.hata) || "İşlem yapılamadı. Bağlantını kontrol et.");
+  return false;
+}
+
+function cekilisAyarKaydet() {
+  var kod = document.getElementById("cekilis-kod").value.trim();
+  var n = parseInt(document.getElementById("cekilis-kazanan").value, 10) || 2;
+  cekilisIstek("POST", "/admin/cekilis/ayar", { kod: kod, kazanan_sayisi: n }, cekilisCevap);
+}
+
+function cekilisAcKapa() {
+  if (!cekilisVeri) return;
+  if (!cekilisVeri.acik) {
+    var kod = document.getElementById("cekilis-kod").value.trim();
+    if (!kod) { alert("Önce bir kod kelime yazıp Kaydet'e bas."); return; }
+    cekilisIstek("POST", "/admin/cekilis/ayar", { kod: kod, acik: true }, cekilisCevap);
+  } else {
+    cekilisIstek("POST", "/admin/cekilis/ayar", { acik: false }, cekilisCevap);
+  }
+}
+
+function cekilisAdresKopyala() {
+  var adres = "https://tradesinyal.pro/cekilis";
+  try { navigator.clipboard.writeText(adres); alert("Adres kopyalandı: " + adres); } catch (e) { prompt("Adresi kopyala:", adres); }
+}
+
+function cekilisKayitDurum(id, deger) {
+  cekilisIstek("POST", "/admin/cekilis/kayit_durum", { id: id, gecerli: deger }, cekilisCevap);
+}
+
+function cekilisCek() {
+  if (!cekilisVeri) return;
+  if (cekilisVeri.kazananlar && cekilisVeri.kazananlar.length && !confirm("Daha önce kazananlar seçilmişti. Yeniden çekilsin mi?")) return;
+  cekilisIstek("POST", "/admin/cekilis/cek", null, cekilisCevap);
+}
+
+function cekilisIpSil() {
+  if (!confirm("Tüm kayıtların IP adresleri ve cihaz kimlikleri silinecek. Emin misin?")) return;
+  cekilisIstek("POST", "/admin/cekilis/ip_sil", null, function(st, j) { if (cekilisCevap(st, j)) alert(j.silinen + " kaydın IP/cihaz bilgisi silindi."); });
+}
+
+function cekilisSifirla() {
+  if (!confirm("Tüm kayıtlar ve kazananlar silinecek. Yeni çekiliş başlatılsın mı?")) return;
+  cekilisIstek("POST", "/admin/cekilis/sifirla", null, cekilisCevap);
+}
+
+function cekilisSaatYaz(sn) {
+  try { return new Date(sn * 1000).toLocaleTimeString("tr-TR", { timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit", second: "2-digit" }); }
+  catch (e) { return ""; }
+}
+
+function cekilisCiz() {
+  var v = cekilisVeri;
+  if (!v) return;
+  var btn = document.getElementById("cekilis-acik-btn");
+  btn.textContent = v.acik ? "Kayıtlar AÇIK (kapat)" : "Kayıtlar kapalı (aç)";
+  btn.classList.toggle("active", !!v.acik);
+  var kutu = function(etiket, deger, renk) {
+    return '<div style="background:#111827;border-radius:8px;padding:10px"><div style="font-size:11px;color:#94a3b8">' + etiket + '</div><div style="font-size:20px;font-weight:700;color:' + renk + '">' + deger + '</div></div>';
+  };
+  document.getElementById("cekilis-istatistik").innerHTML = kutu("Toplam kayıt", v.toplam, "#e2e8f0") + kutu("Geçerli", v.gecerli, "#4ade80") + kutu("İşaretli", v.isaretli, "#fbbf24");
+
+  var kz = document.getElementById("cekilis-kazananlar");
+  if (v.kazananlar && v.kazananlar.length) {
+    kz.innerHTML = '<div style="background:rgba(74,222,128,0.1);border:1px solid #166534;border-radius:12px;padding:12px">' +
+      '<div style="font-size:12px;color:#86efac;margin-bottom:6px">Kazananlar</div>' +
+      v.kazananlar.map(function(k) { return '<div style="font-size:18px;font-weight:700;color:#e2e8f0">' + htmlKacis(k.ad) + ' <span style="font-size:11px;font-weight:400;color:#64748b">' + cekilisSaatYaz(k.zaman) + '</span></div>'; }).join("") + '</div>';
+  } else kz.innerHTML = "";
+
+  var liste = document.getElementById("cekilis-liste");
+  if (!v.kayitlar.length) { liste.innerHTML = '<div style="padding:16px;font-size:13px;color:#64748b;text-align:center">Henüz kayıt yok.</div>'; return; }
+  var satirlar = v.kayitlar.slice().reverse().map(function(k) {
+    var isaretli = k.isaret && k.isaret.length;
+    var zemin = k.gecerli_override === false ? "rgba(248,113,113,0.08)" : (isaretli && k.gecerli_override !== true ? "rgba(251,191,36,0.08)" : "transparent");
+    var durum;
+    if (k.gecerli_override === true) durum = '<span style="color:#4ade80">Elle kabul</span>';
+    else if (k.gecerli_override === false) durum = '<span style="color:#f87171">Reddedildi</span>';
+    else if (isaretli) durum = '<span style="color:#fbbf24">' + k.isaret.map(htmlKacis).join(" · ") + '</span>';
+    else durum = '<span style="color:#4ade80">Geçerli</span>';
+    var dugmeler = '';
+    var d = 'style="background:#1e293b;border:none;color:#cbd5e1;padding:3px 9px;border-radius:6px;font-size:11px;cursor:pointer;margin-right:4px"';
+    if (k.gecerli_override !== true) dugmeler += '<button ' + d + ' onclick="cekilisKayitDurum(' + k.id + ',true)">Kabul</button>';
+    if (k.gecerli_override !== false) dugmeler += '<button ' + d + ' onclick="cekilisKayitDurum(' + k.id + ',false)">Reddet</button>';
+    if (k.gecerli_override !== null && k.gecerli_override !== undefined) dugmeler += '<button ' + d + ' onclick="cekilisKayitDurum(' + k.id + ',null)">Otomatik</button>';
+    return '<div style="padding:9px 12px;border-bottom:1px solid #1e293b;background:' + zemin + '">' +
+      '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px"><b style="color:#e2e8f0">' + htmlKacis(k.ad) + '</b><span style="font-size:12px">' + durum + '</span></div>' +
+      '<div style="font-size:11.5px;color:#64748b;margin:2px 0 5px">' + (htmlKacis(k.ip) || "IP silindi") + ' · ' + htmlKacis(k.cihaz_tipi) + ' · ' + cekilisSaatYaz(k.zaman) + '</div>' +
+      '<div>' + dugmeler + '</div></div>';
+  });
+  liste.innerHTML = satirlar.join("");
+}
+
 function yoneticiAltSekmeSec(tip) {
   yoneticiAltSekme = tip;
   document.getElementById("yonetici-alt-genel").classList.toggle("active", tip === "genel");
   document.getElementById("yonetici-alt-bist").classList.toggle("active", tip === "bist");
   document.getElementById("yonetici-alt-pozisyon").classList.toggle("active", tip === "pozisyon");
   document.getElementById("yonetici-alt-yayin").classList.toggle("active", tip === "yayin");
+  document.getElementById("yonetici-alt-cekilis").classList.toggle("active", tip === "cekilis");
+  document.getElementById("yonetici-cekilis-icerik").style.display = tip === "cekilis" ? "" : "none";
   document.getElementById("yonetici-pozisyon-icerik").style.display = tip === "pozisyon" ? "" : "none";
   document.getElementById("yonetici-genel-icerik").style.display = tip === "genel" ? "" : "none";
   document.getElementById("yonetici-bist-icerik").style.display = tip === "bist" ? "" : "none";
@@ -3939,6 +4102,7 @@ function yoneticiAltSekmeSec(tip) {
   if (tip === "bist") yoneticiBistAnalizGoster();
   else if (tip === "pozisyon") srKayitlariGoster();
   else if (tip === "yayin") yayinEkraniBaslat();
+  else if (tip === "cekilis") cekilisBaslat();
   else { srDurumGoster(); botDurumuGoster(); pushDurumGoster(); buyumePaneliGoster(); bakimModuGoster(); guvenlikPaneliGoster(); guvenlikHaritasiGoster(); }
 }
 
