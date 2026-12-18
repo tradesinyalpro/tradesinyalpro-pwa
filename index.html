@@ -1218,7 +1218,20 @@ function bakimEkraniGizle() {
   if (el) el.remove();
 }
 
+var sonVeriYukleZamani = 0;
+var veriDonguBasladi = false;
+// Sekme/uygulama arka plandayken veri cekilmez (gereksiz veri harcamasini onler);
+// one gelince hemen yenilenir.
+function veriDonguAdimi() {
+  if (document.hidden) return;
+  veriYukle();
+}
+document.addEventListener("visibilitychange", function() {
+  if (!document.hidden && veriDonguBasladi && Date.now() - sonVeriYukleZamani > 5000) veriYukle();
+});
+
 function veriYukle() {
+  sonVeriYukleZamani = Date.now();
   canliYayinKontrolEt();
 
   var xhr = new XMLHttpRequest();
@@ -11745,7 +11758,8 @@ function girisBasarili() {
   }
   erisimGuncelle();
   veriYukle();
-  setInterval(veriYukle, 10000);
+  veriDonguBasladi = true;
+  setInterval(veriDonguAdimi, 10000);
   // Bildirime tiklayarak (site kapaliyken) acildiysa ilgili sekmeye/coine git
   if (bekleyenGit) { var gitP = bekleyenGit; bekleyenGit = null; bildirimdenGit(gitP); }
   else setTimeout(rehberPencereBelki, 1500);
@@ -12098,6 +12112,7 @@ function yoneticiPaneliGoster() {
         kart += '<div class="sig-row"><span class="sig-key">Son Giris</span><span class="sig-val" style="font-size:11px">' +
           (u.son_giris_sehir !== "-" ? u.son_giris_sehir + ", " : "") + (u.son_giris_ulke || "-") +
           ' · ' + (u.son_giris_cihaz || "-") + ' · ' + u.son_giris_zaman + '</span></div>';
+        if (u.son_giris_ip) kart += '<div class="sig-row"><span class="sig-key">Son Giris IP</span><span class="sig-val" style="font-size:11px">' + htmlKacis(u.son_giris_ip) + '</span></div>';
       }
       if (u.durum === "bekliyor") {
         kart += '<div style="text-align:center;margin-top:8px"><button class="refresh-btn" onclick="kullaniciDenemeBaslat(\'' + u.kullanici_adi + '\')">Deneme Baslat (3 Gun)</button></div>';
@@ -12272,7 +12287,8 @@ function misafirModuBaslat() {
   if (genelBakisTab) sekmeAc("genelbakis", genelBakisTab);
   canliYayinKontrolEt();
   veriYukle();
-  setInterval(veriYukle, 10000);
+  veriDonguBasladi = true;
+  setInterval(veriDonguAdimi, 10000);
   if (localStorage.getItem("ts_admin_cihazi") !== "1") ziyaretKaydet("misafir");
 }
 
