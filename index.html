@@ -876,6 +876,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
       <div id="yonetici-bot-durumu-icerik" style="margin-bottom:14px"></div>
       <div id="yonetici-push-icerik" style="margin-bottom:14px"></div>
       <div id="yonetici-bakim-icerik" style="margin-bottom:14px"></div>
+      <div id="yonetici-trafik-icerik" style="margin-bottom:14px"></div>
       <div id="yonetici-buyume-icerik"></div>
       <div id="yonetici-ziyaret-ozet"></div>
       <div style="display:flex;gap:12px;align-items:flex-start;margin:10px 0;flex-wrap:wrap">
@@ -4079,7 +4080,7 @@ function yoneticiAltSekmeSec(tip) {
   else if (tip === "pozisyon") srKayitlariGoster();
   else if (tip === "yayin") yayinEkraniBaslat();
   else if (tip === "cekilis") cekilisBaslat();
-  else { srDurumGoster(); botDurumuGoster(); pushDurumGoster(); buyumePaneliGoster(); bakimModuGoster(); guvenlikPaneliGoster(); guvenlikHaritasiGoster(); }
+  else { srDurumGoster(); trafikPaneliGoster(); botDurumuGoster(); pushDurumGoster(); buyumePaneliGoster(); bakimModuGoster(); guvenlikPaneliGoster(); guvenlikHaritasiGoster(); }
 }
 
 function portfoyAltSekmeSec(tip) {
@@ -7610,7 +7611,7 @@ function sekmeAc(id, el) {
     if (yoneticiAltSekme === "bist") yoneticiBistAnalizGoster();
     else if (yoneticiAltSekme === "pozisyon") srKayitlariGoster();
     else if (yoneticiAltSekme === "yayin") yayinEkraniBaslat();
-    else { srDurumGoster(); botDurumuGoster(); pushDurumGoster(); buyumePaneliGoster(); bakimModuGoster(); guvenlikPaneliGoster(); guvenlikHaritasiGoster(); }
+    else { srDurumGoster(); trafikPaneliGoster(); botDurumuGoster(); pushDurumGoster(); buyumePaneliGoster(); bakimModuGoster(); guvenlikPaneliGoster(); guvenlikHaritasiGoster(); }
   }
   if (id !== "grafik") grfAkisDurdur();   // grafik sekmesinden cikinca canli akis kapanir
   if (id !== "yonetici") yayinEkraniDurdur();   // baska sekmeye gecince canli akislar kapanir
@@ -10184,6 +10185,51 @@ function yoneticiBistAnalizGoster() {
   xhr.onerror = function() {
     kutu.innerHTML = '<div class="section-title">BIST Analiz</div><div class="empty" style="padding:10px 0;color:#f87171">AG HATASI: sunucuya hic ulasilamadi (CORS/baglanti sorunu olabilir)</div>';
   };
+  xhr.send();
+}
+
+function trafikPaneliGoster() {
+  var kutu = document.getElementById("yonetici-trafik-icerik");
+  if (!kutu) return;
+  var xhr = new XMLHttpRequest();
+  xhr.open("GET", API + "/admin/trafik", true);
+  xhr.setRequestHeader("X-Auth-Token", authToken || "");
+  xhr.onload = function() {
+    if (xhr.status !== 200) { kutu.innerHTML = ""; return; }
+    var v = JSON.parse(xhr.responseText);
+    var h = '<div class="signal-card" style="padding:12px 14px">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">' +
+      '<b style="font-size:14px">Ağ Trafiği (sunucunun gönderdiği veri)</b>' +
+      '<span><button class="bot-btn" onclick="trafikPaneliGoster()" style="padding:3px 10px;font-size:12px">Yenile</button> ' +
+      '<button class="bot-btn" onclick="trafikSifirla()" style="padding:3px 10px;font-size:12px">Sıfırla</button></span></div>' +
+      '<div style="font-size:12px;color:#94a3b8;margin-bottom:8px">' + htmlKacis(v.baslangic) + ' tarihinden beri: <b style="color:#e2e8f0">' + v.toplam_mb + ' MB</b>, ' + v.toplam_istek + ' istek. Sunucu yeniden başlayınca sıfırlanır.</div>';
+    if (!v.uclar.length) h += '<div class="empty" style="padding:8px 0">Henüz veri yok</div>';
+    for (var i = 0; i < v.uclar.length; i++) {
+      var u = v.uclar[i];
+      var yuzde = v.toplam_mb > 0 ? Math.round(u.mb / v.toplam_mb * 100) : 0;
+      h += '<div style="padding:5px 0;border-top:1px solid #1e293b;font-size:12px">' +
+        '<div style="display:flex;justify-content:space-between;gap:8px"><span style="color:#e2e8f0;word-break:break-all">' + htmlKacis(u.yol) + '</span>' +
+        '<b style="white-space:nowrap">' + u.mb + ' MB (%' + yuzde + ')</b></div>' +
+        '<div style="color:#64748b">' + u.istek + ' istek · ortalama ' + u.ort_kb + ' KB</div></div>';
+    }
+    if (v.ipler.length) {
+      h += '<div style="font-size:12px;color:#94a3b8;margin:10px 0 4px">En çok veri çeken IP\'ler</div>';
+      for (var j = 0; j < v.ipler.length; j++) {
+        var p = v.ipler[j];
+        h += '<div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 0"><span>' + htmlKacis(p.ip) + '</span><span>' + p.mb + ' MB · ' + p.istek + ' istek</span></div>';
+      }
+    }
+    kutu.innerHTML = h + '</div>';
+  };
+  xhr.send();
+}
+
+function trafikSifirla() {
+  if (!confirm("Ağ trafiği sayacı sıfırlansın mı?")) return;
+  var xhr = new XMLHttpRequest();
+  xhr.open("POST", API + "/admin/trafik/sifirla", true);
+  xhr.setRequestHeader("X-Auth-Token", authToken || "");
+  xhr.onload = function() { trafikPaneliGoster(); };
   xhr.send();
 }
 
