@@ -10201,6 +10201,73 @@ function yoneticiBistAnalizGoster() {
   xhr.send();
 }
 
+function kullaniciIzlemeKapat() {
+  var e = document.getElementById("izleme-pencere");
+  if (e) e.remove();
+}
+
+function kullaniciIzlemeGoster(kadi) {
+  kullaniciIzlemeKapat();
+  var ov = document.createElement("div");
+  ov.id = "izleme-pencere";
+  ov.style.cssText = "position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,0.75);overflow-y:auto;padding:16px";
+  ov.onclick = function(e) { if (e.target === ov) kullaniciIzlemeKapat(); };
+  ov.innerHTML = '<div id="izleme-kutu" style="max-width:640px;margin:0 auto;background:#111827;border:1px solid #1e293b;border-radius:14px;padding:16px">' +
+    '<div style="color:#94a3b8;font-size:13px">Yükleniyor...</div></div>';
+  document.body.appendChild(ov);
+  var xhr = new XMLHttpRequest();
+  xhr.open("GET", API + "/admin/kullanici-izleme?kadi=" + encodeURIComponent(kadi), true);
+  xhr.setRequestHeader("X-Auth-Token", authToken || "");
+  xhr.onload = function() {
+    var kutu = document.getElementById("izleme-kutu");
+    if (!kutu) return;
+    if (xhr.status !== 200) { kutu.innerHTML = '<div style="color:#f87171">Bilgi alınamadı (' + xhr.status + ')</div>'; return; }
+    var v = JSON.parse(xhr.responseText), z = v.izleme, i;
+    var h = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">' +
+      '<b style="font-size:16px">' + htmlKacis(v.kullanici_adi) + '</b>' +
+      '<button class="bot-btn" onclick="kullaniciIzlemeKapat()" style="padding:4px 12px;font-size:12px">Kapat</button></div>';
+    if (!z) {
+      var o = v.onceki_son_giris || {};
+      h += '<div style="font-size:13px;color:#94a3b8;line-height:1.7">Bu kullanıcı için henüz izleme kaydı yok (izleme bu güncellemeyle başladı, kullanıcı henüz istek yapmadı).' +
+        (o.ip ? '<br>Önceden kayıtlı son giriş: <b style="color:#e2e8f0">' + htmlKacis(o.ip) + '</b> · ' + htmlKacis(o.sehir || "-") + ' · ' + htmlKacis(o.zaman || "-") : '') + '</div>';
+      kutu.innerHTML = h; return;
+    }
+    h += '<div style="font-size:12.5px;color:#94a3b8;margin-bottom:8px">Takip başlangıcı: ' + htmlKacis(z.baslangic) + '. Sunucu yeniden başlarsa en fazla son 5 dakika kaybolabilir.</div>';
+    h += '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px">' +
+      '<div style="background:#0a0f1e;border-radius:8px;padding:8px"><div style="font-size:11px;color:#94a3b8">İstek</div><div style="font-size:18px;font-weight:700">' + z.istek + '</div></div>' +
+      '<div style="background:#0a0f1e;border-radius:8px;padding:8px"><div style="font-size:11px;color:#94a3b8">Veri</div><div style="font-size:18px;font-weight:700">' + z.mb + ' MB</div></div>' +
+      '<div style="background:#0a0f1e;border-radius:8px;padding:8px"><div style="font-size:11px;color:#94a3b8">Reddedilen</div><div style="font-size:18px;font-weight:700;color:' + (z.red ? '#fbbf24' : '#e2e8f0') + '">' + z.red + '</div></div></div>';
+    if (z.betik) h += '<div style="background:rgba(248,113,113,0.12);color:#fca5a5;border-radius:8px;padding:8px 10px;font-size:12.5px;margin-bottom:10px">Tarayıcı olmayan bir istemciden istek görüldü (betik/program olabilir). Aşağıda hangi IP olduğuna bak.</div>';
+    h += '<div style="font-size:12px;color:#94a3b8;margin:8px 0 4px">Kullandığı IP\'ler (son görülene göre)</div>';
+    for (i = 0; i < z.ipler.length; i++) {
+      var p = z.ipler[i];
+      var turRenk = p.tur === "tarayici" ? "#4ade80" : (p.tur === "betik" ? "#f87171" : "#fbbf24");
+      var turYazi = p.tur === "tarayici" ? "Tarayıcı" : (p.tur === "betik" ? "Betik/program" : "Diğer");
+      h += '<div style="background:#0a0f1e;border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:12.5px">' +
+        '<div style="display:flex;justify-content:space-between;gap:8px"><b>' + htmlKacis(p.ip) + '</b><span style="color:' + turRenk + '">' + turYazi + '</span></div>' +
+        '<div style="color:#94a3b8">' + htmlKacis((p.sehir ? p.sehir + ", " : "") + (p.ulke || "-")) + ' · ' + htmlKacis(p.cihaz || "-") + '</div>' +
+        '<div style="color:#94a3b8">' + htmlKacis(p.ilk) + ' → ' + htmlKacis(p.son) + '</div>' +
+        '<div>' + p.istek + ' istek · ' + p.mb + ' MB</div></div>';
+    }
+    h += '<div style="font-size:12px;color:#94a3b8;margin:10px 0 4px">Son girişler</div>';
+    if (!z.girisler.length) h += '<div style="font-size:12.5px;color:#64748b">Henüz giriş kaydı yok (kullanıcı eski oturumla devam ediyor olabilir).</div>';
+    for (i = 0; i < z.girisler.length; i++) {
+      var g = z.girisler[i];
+      h += '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:3px 0;border-bottom:1px solid #1e293b"><span>' + htmlKacis(g.ip) + ' · ' + htmlKacis(g.sehir || "-") + '</span><span style="color:#94a3b8">' + htmlKacis(g.zaman) + '</span></div>';
+    }
+    if (z.red_yollar.length) {
+      h += '<div style="font-size:12px;color:#94a3b8;margin:10px 0 4px">Reddedilen son istekler</div>';
+      for (i = 0; i < z.red_yollar.length; i++) h += '<div style="font-size:12.5px;color:#fbbf24;word-break:break-all">' + htmlKacis(z.red_yollar[i]) + '</div>';
+    }
+    kutu.innerHTML = h;
+  };
+  xhr.onerror = function() {
+    var kutu = document.getElementById("izleme-kutu");
+    if (kutu) kutu.innerHTML = '<div style="color:#f87171">Bağlantı hatası</div>';
+  };
+  xhr.send();
+}
+
 function trafikPaneliGoster() {
   var kutu = document.getElementById("yonetici-trafik-icerik");
   if (!kutu) return;
@@ -12097,7 +12164,7 @@ function yoneticiPaneliGoster() {
                       : u.durum === "suresiz" ? '<span class="badge long" style="background:#3b0764;color:#c4b5fd">Süresiz ✨</span>'
                       : '<span class="badge short">Suresi Doldu</span>';
       var kart = '<div class="signal-card" style="margin-bottom:8px">';
-      kart += '<div class="sig-header"><div class="sig-symbol">' + u.kullanici_adi + '</div>' + durumRozet + '</div>';
+      kart += '<div class="sig-header"><div class="sig-symbol" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px" title="IP ve kullanım geçmişi" onclick="kullaniciIzlemeGoster(decodeURIComponent(\'' + encodeURIComponent(u.kullanici_adi) + '\'))">' + htmlKacis(u.kullanici_adi) + '</div>' + durumRozet + '</div>';
       kart += '<div class="sig-row"><span class="sig-key">Telegram</span><span class="sig-val">' + (u.telegram || "-") + '</span></div>';
       kart += '<div class="sig-row"><span class="sig-key">Email</span><span class="sig-val">' + (u.email || "-") + '</span></div>';
       if (u.durum === "deneme" && u.kalan_gun !== null && u.kalan_gun !== undefined) {
