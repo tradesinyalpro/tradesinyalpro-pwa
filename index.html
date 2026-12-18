@@ -1020,6 +1020,22 @@ function fiyatlariBirlestirVeGoster() {
   }, 300);
 }
 var tumBalina = { islemler: [], ozet: {} };
+var balinaSeq = null, balinaNesil = "", balinaSonTamZaman = 0, balinaDeltaYok = false;
+// /balina/yeni cevabini (sadece yeni kayitlar + guncel ozetler) mevcut listeye ekler.
+function balinaDeltaBirlestir(d) {
+  var ys = d.yeni || {};
+  if (!tumBalina.islemler || Array.isArray(tumBalina.islemler)) tumBalina.islemler = {};
+  for (var s in ys) {
+    var mevcut = tumBalina.islemler[s] || [], var_ = {}, i;
+    for (i = 0; i < mevcut.length; i++) if (mevcut[i].sid != null) var_[mevcut[i].sid] = 1;
+    var ek = [];
+    for (i = 0; i < ys[s].length; i++) if (ys[s][i].sid == null || !var_[ys[s][i].sid]) ek.push(ys[s][i]);
+    tumBalina.islemler[s] = ek.concat(mevcut).slice(0, 500);
+  }
+  tumBalina.ozet = d.ozet; tumBalina.sembol_sirasi = d.sembol_sirasi;
+  tumBalina.toplam_24s = d.toplam_24s; tumBalina.toplam_pencere = d.toplam_pencere;
+  tumBalina.kova_kapsam_sn = d.kova_kapsam_sn;
+}
 var tumHyperliquid = { cuzdanlar: {} };
 
 var SIFRE_GOZ_ACIK_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
@@ -1281,12 +1297,23 @@ function veriYukle() {
   xhr3.send();
 
   var xhr4 = new XMLHttpRequest();
-  xhr4.open("GET", API + "/balina", true);
+  var balinaTam = balinaSeq === null || balinaDeltaYok || (Date.now() - balinaSonTamZaman > 300000);
+  xhr4.open("GET", API + (balinaTam ? "/balina" : "/balina/yeni?sonra=" + balinaSeq + "&nesil=" + encodeURIComponent(balinaNesil)), true);
   xhr4.setRequestHeader("X-Auth-Token", authToken || "");
   xhr4.onload = function() {
     if (xhr4.status === 200) {
-      tumBalina = JSON.parse(xhr4.responseText);
+      var bd = JSON.parse(xhr4.responseText);
+      if (bd.islemler) {
+        tumBalina = bd;
+        balinaSonTamZaman = Date.now();
+      } else {
+        balinaDeltaBirlestir(bd);
+      }
+      balinaSeq = (typeof bd.seq === "number") ? bd.seq : null;
+      balinaNesil = bd.nesil || "";
       if (aktifSekme === "balina") balinaGoster();
+    } else if (xhr4.status === 404 && !balinaTam) {
+      balinaDeltaYok = true; // sunucu henuz yeni adresi bilmiyor: eski yola don
     }
   };
   xhr4.send();
