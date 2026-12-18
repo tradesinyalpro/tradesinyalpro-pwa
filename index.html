@@ -739,6 +739,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
       <button class="bot-btn" data-arac="dikdortgen" onclick="grfAracSec('dikdortgen',this)">▭ Dikdörtgen</button>
       <button class="bot-btn" data-arac="olcum" onclick="grfAracSec('olcum',this)">📏 Ölçüm</button>
       <button class="bot-btn" id="grf-sil-btn" style="display:none;color:#f87171;border-color:#7f1d1d" onclick="grfSeciliSil()">🗑 Seçili çizimi sil</button>
+      <button class="bot-btn" onclick="grfCizimeSigdir()">⤢ Çizimlere Sığdır</button>
       <button class="bot-btn" onclick="grfGeriAl()">↶ Geri al</button>
       <button class="bot-btn" onclick="grfTemizle()">Tümünü temizle</button>
     </div>
@@ -8243,6 +8244,8 @@ function grfYukle(coinDegisti) {
     GRF.step = GRF_ADIM[zaman];
     var son = GRF.mumlar[GRF.mumlar.length - 1].close;
     GRF.seri.applyOptions({ priceFormat: fiyatPriceFormatAyari(son) });
+    GRF.sigdirFiyat = null;
+    GRF.seri.applyOptions({ autoscaleInfoProvider: undefined });
     GRF.seri.priceScale().applyOptions({ autoScale: true });
     GRF.seri.setData(GRF.mumlar);
     grfHacimUygula();
@@ -8849,6 +8852,45 @@ function grfAracSec(a, el) {
   GRF.versiyon++;
 }
 
+// Tum cizimleri (zaman ve fiyat olarak) ekrana sigdirir. Fiyat ekseni normalde sadece mumlara gore
+// ayarlandigi icin mumlarin disinda kalan cizimler gorunmez; burada fiyat araligi cizimleri de kapsar.
+// Zaman dilimi ya da coin degisince (grfYukle) normal otomatik olcege geri doner.
+function grfCizimeSigdir() {
+  var liste = GRF.cizimler || [], n = GRF.mumlar ? GRF.mumlar.length : 0;
+  if (!liste.length || !n) {
+    var ip = document.getElementById("grf-arac-ipucu");
+    if (ip) { ip.classList.remove("grf-gizle"); ip.style.color = "#fbbf24"; ip.textContent = "Bu coin için çizim yok."; setTimeout(function() { ip.style.color = ""; }, 3000); }
+    return;
+  }
+  var tMin = Infinity, tMax = -Infinity, pMin = Infinity, pMax = -Infinity, i;
+  function pAl(v) { if (typeof v === "number" && isFinite(v)) { if (v < pMin) pMin = v; if (v > pMax) pMax = v; } }
+  function tAl(v) { if (typeof v === "number" && isFinite(v)) { if (v < tMin) tMin = v; if (v > tMax) tMax = v; } }
+  for (i = 0; i < liste.length; i++) {
+    var c = liste[i];
+    pAl(c.p1); pAl(c.p2);
+    if (c.tip === "kanal" && typeof c.dp === "number") { pAl(c.p1 + c.dp); pAl(c.p2 + c.dp); }
+    if (c.tip !== "yatay") { tAl(c.t1); tAl(c.t2); }
+  }
+  // guncel mumlar da kadrajda kalsin
+  tAl(GRF.t0 + (n - 1) * GRF.step);
+  var m = GRF.mumlar;
+  for (i = Math.max(0, n - 30); i < n; i++) { pAl(m[i].high); pAl(m[i].low); }
+  var lMin = (tMin - GRF.t0) / GRF.step, lMax = (tMax - GRF.t0) / GRF.step;
+  var pay = Math.max(3, (lMax - lMin) * 0.06);
+  var fPay = (pMax - pMin) * 0.06 || Math.abs(pMax) * 0.01;
+  GRF.sigdirFiyat = { min: pMin - fPay, max: pMax + fPay };
+  GRF.seri.applyOptions({ autoscaleInfoProvider: function(orijinal) {
+    var r = orijinal();
+    if (r === null || !GRF.sigdirFiyat) return r;
+    r.priceRange.minValue = Math.min(r.priceRange.minValue, GRF.sigdirFiyat.min);
+    r.priceRange.maxValue = Math.max(r.priceRange.maxValue, GRF.sigdirFiyat.max);
+    return r;
+  } });
+  GRF.seri.priceScale().applyOptions({ autoScale: true });
+  GRF.chart.timeScale().setVisibleLogicalRange({ from: lMin - pay, to: lMax + pay });
+  GRF.versiyon++;
+}
+
 function grfGeriAl() {
   if (GRF.cizimler.length) { GRF.cizimler.pop(); grfSeciliAyarla(-1); grfCizimKaydet(); GRF.versiyon++; }
 }
@@ -8952,7 +8994,18 @@ function grfCizimEkle(c) {
   return true;
 }
 
-function grfX(t) { return GRF.chart.timeScale().logicalToCoordinate((t - GRF.t0) / GRF.step); }
+// Zaman -> ekran x. Kutuphane SADECE tam sayi mum numarasi icin konum verir (kesirli numarada 0 doner);
+// baska bir zaman diliminde cizilen noktalar mumlarin ARASINA dusebildigi icin iki komsu mumun
+// konumu arasinda dogrusal ara deger alinir. Boylece cizimler her zaman diliminde gorunur.
+function grfX(t) {
+  var ts = GRF.chart.timeScale();
+  var l = (t - GRF.t0) / GRF.step;
+  var lo = Math.floor(l + 1e-9);
+  if (Math.abs(l - Math.round(l)) < 1e-6) return ts.logicalToCoordinate(Math.round(l));
+  var c1 = ts.logicalToCoordinate(lo), c2 = ts.logicalToCoordinate(lo + 1);
+  if (c1 === null || c2 === null) return null;
+  return c1 + (c2 - c1) * (l - lo);
+}
 function grfY(p) { return GRF.seri.priceToCoordinate(p); }
 function grfNoktaAl(e) {
   var r = GRF.canvas.getBoundingClientRect();
