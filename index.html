@@ -10264,6 +10264,7 @@ setInterval(function() {
   if (y && y.style.display === "block" && yoneticiAltSekme === "pozisyon" && !document.hidden) srKayitlariGoster();
 }, 20000);
 
+var _botDurumVeri = {};
 function botDurumuGoster() {
   var kutu = document.getElementById("yonetici-bot-durumu-icerik");
   if (!kutu) return;
@@ -10273,27 +10274,83 @@ function botDurumuGoster() {
   xhr.onload = function() {
     if (xhr.status !== 200) return;
     var veri = JSON.parse(xhr.responseText);
+    _botDurumVeri = veri;
     var botlar = Object.keys(veri);
     if (botlar.length === 0) {
       kutu.innerHTML = '<div class="section-title">Bot Canlılık Durumu</div>' +
         '<div class="empty" style="padding:10px 0">Henuz hicbir bottan heartbeat alinmadi (bot kodlarina heartbeat eklenmemis olabilir)</div>';
       return;
     }
+    var kontrolVar = false;
     var html = '<div class="section-title">Bot Canlılık Durumu</div><div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">';
     for (var i = 0; i < botlar.length; i++) {
       var b = veri[botlar[i]];
-      var canliMi = b.durum === "canli";
-      var renk = canliMi ? "#4ade80" : "#f87171";
-      var dakika = Math.floor(b.gecen_saniye / 60);
-      var gecenYazi = dakika < 1 ? "az once" : (dakika + " dk once");
+      var renk, etiket;
+      if (b.durum === "canli") { renk = "#4ade80"; etiket = "🟢 Canlı"; }
+      else if (b.durum === "durduruldu") { renk = "#fbbf24"; etiket = "⏸ Durduruldu"; }
+      else if (b.durum === "veri_yok") { renk = "#64748b"; etiket = "⚪ Veri yok"; }
+      else { renk = "#f87171"; etiket = "🔴 Sessiz"; }
+      var gecenYazi;
+      if (b.gecen_saniye === null || b.gecen_saniye === undefined) gecenYazi = "heartbeat alınmadı";
+      else { var dakika = Math.floor(b.gecen_saniye / 60); gecenYazi = dakika < 1 ? "az önce" : (dakika + " dk önce"); }
+      var dugme = "";
+      if (b.kontrol) {
+        kontrolVar = true;
+        var a = botlar[i];
+        var stil = 'style="margin-top:6px;font-size:11px;padding:4px 8px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;cursor:pointer"';
+        if (b.durum === "durduruldu") dugme = '<button ' + stil + ' onclick="botKontrol(\'' + a + '\',\'baslat\')">▶ Başlat</button>';
+        else if (b.durum === "veri_yok") dugme = '<button ' + stil + ' onclick="botKontrol(\'' + a + '\',\'baslat\')">▶ Başlat</button> <button ' + stil + ' onclick="botKontrol(\'' + a + '\',\'durdur\')">⏸ Durdur</button>';
+        else dugme = '<button ' + stil + ' onclick="botKontrol(\'' + a + '\',\'durdur\')">⏸ Durdur</button>';
+      }
       html += '<div class="stat-card" style="border-left:3px solid ' + renk + '">' +
         '<div class="stat-label">' + b.isim + '</div>' +
-        '<div class="stat-val" style="color:' + renk + ';font-size:14px">' + (canliMi ? "🟢 Canlı" : "🔴 Sessiz") + '</div>' +
-        '<div style="font-size:10px;color:#64748b;margin-top:4px">Son görülme: ' + gecenYazi + '</div></div>';
+        '<div class="stat-val" style="color:' + renk + ';font-size:14px">' + etiket + '</div>' +
+        '<div style="font-size:10px;color:#64748b;margin-top:4px">Son görülme: ' + gecenYazi + '</div>' + dugme + '</div>';
     }
     html += '</div>';
+    if (kontrolVar) html += '<div style="margin-top:8px;font-size:11px"><a href="#" onclick="railwayBaglantiTest();return false" style="color:#64748b;text-decoration:underline">Railway bağlantısını denetle</a></div>';
     kutu.innerHTML = html;
   };
+  xhr.send();
+}
+
+function botKontrol(bot, islem) {
+  var b = _botDurumVeri[bot] || {};
+  var isim = b.isim || bot;
+  var soru = islem === "durdur"
+    ? isim + " botu Railway'de DURDURULACAK.\n\nYeni veri üretmez, açık işlemler takip edilmez ve sonuçlanmaz. Tekrar başlatana kadar kapalı kalır.\n\nDevam edilsin mi?"
+    : isim + " botu Railway'de BAŞLATILACAK.\n\nDevam edilsin mi?";
+  if (!confirm(soru)) return;
+  var xhr = new XMLHttpRequest();
+  xhr.open("POST", API + "/admin/bot-kontrol", true);
+  xhr.setRequestHeader("Content-Type", "application/json");
+  xhr.setRequestHeader("X-Auth-Token", authToken || "");
+  xhr.onload = function() {
+    var r = {};
+    try { r = JSON.parse(xhr.responseText); } catch (e) {}
+    if (xhr.status === 200) {
+      alert(isim + ": " + (islem === "durdur" ? "durdurma isteği gönderildi." : "başlatma isteği gönderildi (birkaç dakika sürebilir).") + "\n" + (r.mesaj || ""));
+    } else {
+      alert("İşlem başarısız: " + (r.hata || ("HTTP " + xhr.status)));
+    }
+    botDurumuGoster();
+  };
+  xhr.onerror = function() { alert("Sunucuya ulaşılamadı."); };
+  xhr.send(JSON.stringify({ bot: bot, islem: islem }));
+}
+
+function railwayBaglantiTest() {
+  var xhr = new XMLHttpRequest();
+  xhr.open("GET", API + "/admin/railway-test", true);
+  xhr.setRequestHeader("X-Auth-Token", authToken || "");
+  xhr.onload = function() {
+    var r = {};
+    try { r = JSON.parse(xhr.responseText); } catch (e) {}
+    if (xhr.status !== 200) { alert("Railway bağlantısı başarısız: " + (r.hata || ("HTTP " + xhr.status))); return; }
+    var satirlar = Object.keys(r.eslesme || {}).map(function(k) { return (r.eslesme[k] ? "✅ " : "❌ ") + k; });
+    alert("Railway bağlantısı çalışıyor.\nBulunan servis sayısı: " + (r.bulunan_servisler || []).length + "\n\n" + satirlar.join("\n"));
+  };
+  xhr.onerror = function() { alert("Sunucuya ulaşılamadı."); };
   xhr.send();
 }
 
