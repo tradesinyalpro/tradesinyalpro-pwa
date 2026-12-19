@@ -12381,8 +12381,15 @@ function yoneticiPaneliGoster() {
           ' · ' + (u.son_giris_cihaz || "-") + ' · ' + u.son_giris_zaman + '</span></div>';
         if (u.son_giris_ip) kart += '<div class="sig-row"><span class="sig-key">Son Giris IP</span><span class="sig-val" style="font-size:11px">' + htmlKacis(u.son_giris_ip) + '</span></div>';
       }
+      if (u.deneme_sayisi > 0 && u.durum !== "deneme") {
+        kart += '<div class="sig-row"><span class="sig-key">Deneme</span><span class="sig-val" style="font-size:11px;color:#fbbf24">Daha önce deneme kullandı (' + u.deneme_sayisi + ' kez)' +
+          (u.son_deneme_baslangic ? ' · son: ' + u.son_deneme_baslangic : '') + '</span></div>';
+      }
       if (u.durum === "bekliyor") {
-        kart += '<div style="text-align:center;margin-top:8px"><button class="refresh-btn" onclick="kullaniciDenemeBaslat(\'' + u.kullanici_adi + '\')">Deneme Baslat (3 Gun)</button></div>';
+        kart += '<div style="text-align:center;margin-top:8px"><button class="refresh-btn" onclick="kullaniciDenemeBaslat(\'' + u.kullanici_adi + '\', false)">Deneme Başlat (7 Gün)</button></div>';
+      }
+      if (u.durum === "deneme_bitti") {
+        kart += '<div style="text-align:center;margin-top:8px"><button class="refresh-btn" onclick="kullaniciDenemeBaslat(\'' + u.kullanici_adi + '\', true)">Deneme Süresini Tekrar Başlat (7 Gün)</button></div>';
       }
       if (u.durum !== "onayli" && u.durum !== "suresiz") {
         var butonYazisi = u.durum === "suresi_dolmus" ? "Yenile (30 Gun)" : "Direkt Onayla (30 Gun)";
@@ -12446,7 +12453,8 @@ function kullaniciOnaylaSuresiz(kadi) {
   xhr.send(JSON.stringify({ kullanici_adi: kadi }));
 }
 
-function kullaniciDenemeBaslat(kadi) {
+function kullaniciDenemeBaslat(kadi, tekrar) {
+  if (tekrar && !confirm(kadi + " kullanıcısının deneme süresi bugünden itibaren 7 gün olarak yeniden başlatılsın mı?")) return;
   var xhr = new XMLHttpRequest();
   xhr.open("POST", API + "/admin/deneme_baslat", true);
   xhr.setRequestHeader("Content-Type", "application/json");
