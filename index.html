@@ -801,7 +801,9 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
     </div>
     <div class="stat-card" style="margin-bottom:12px;padding:16px 18px">
       <div style="font-size:15px;font-weight:700;color:#e2e8f0;margin-bottom:8px">3) E1, E2, E3 (ekleme) ne demek?</div>
-      <div style="font-size:13px;line-height:1.75;color:#94a3b8">Fiyat girişin aksi yönüne giderse, belirli kademelerde pozisyona ekleme yapılır. Bunlar E1, E2 ve E3 kademeleridir. Her ekleme ilk giriş miktarına göre belirlenir:<br>&bull; E1: giriş kadar (+1x)<br>&bull; E2: girişin 2 katı (+2x)<br>&bull; E3: girişin 4 katı (+4x)<br>Örnek: 10 USDT ile girildiyse E1'de +10, E2'de +20, E3'te +40 USDT eklenir. Toplam pozisyon sırayla 10, 20, 40 ve 80 USDT olur. Kademeye ulaşılan satırın üzeri çizilir. Eklemeler pozisyon riskini büyüttüğü için kendi bütçene göre karar ver.</div>
+      <div style="font-size:13px;line-height:1.75;color:#94a3b8">Fiyat girişin aksi yönüne (LONG'da aşağı, SHORT'ta yukarı) giderse, belirli kademelerde pozisyona ekleme yapılır. Örnek: <b style="color:#e2e8f0">10 USDT</b> ile girdin.<br>&bull; <b style="color:#60a5fa">E1</b> (fiyat %1,3 gidince): +10 USDT<br>&bull; <b style="color:#60a5fa">E2</b> (%2,6): +20 USDT<br>&bull; <b style="color:#60a5fa">E3</b> (%3,9): +40 USDT<br>&bull; <b style="color:#f87171">Stop</b> (%5): pozisyon kapanır.<br><b style="color:#e2e8f0">Stop olursa zarar:</b> ekleme yapılmadıysa −%40, üç ekleme de yapıldıysa −%18.<br><b style="color:#e2e8f0">Toparlanınca:</b> ekleme yapıldıktan sonra fiyat, ortalama girişin %0,5 ROI üstüne çıkarsa eklenen miktar çıkılır ve E1–E3 yeniden açılır.<br>Kademeye ulaşılan satırın üzeri çizilir. Ekleme kâr ihtimalini büyütür, zararı da büyütür; kendi bütçene göre karar ver.</div>
+      <video controls preload="none" playsinline poster="/ekleme_poster.jpg?v=2" style="width:100%;max-width:560px;display:block;margin-top:12px;border-radius:10px;background:#000"><source src="/ekleme.mp4?v=2" type="video/mp4">Tarayıcın videoyu desteklemiyor.</video>
+      <div style="font-size:11px;color:#64748b;margin-top:6px">Kısa anlatım videosu (62 sn). Oynat'a basınca yüklenir.</div>
     </div>
     <div class="stat-card" style="margin-bottom:12px;padding:16px 18px">
       <div style="font-size:15px;font-weight:700;color:#e2e8f0;margin-bottom:8px">4) BAŞARILI ve BAŞARISIZ</div>
@@ -10820,7 +10822,7 @@ function ddSeviyeYaz(deger, ornekFiyat) {
   return parseFloat(deger).toFixed(fiyatPriceFormatAyari(ornekFiyat).precision);
 }
 
-// E1/E2/E3 ekleme kademeleri: her ekleme, ilk giris miktarinin 1 / 2 / 4 kati kadardir
+// E1/E2/E3 ekleme kademeleri: her ekleme, ilk giris miktarinin 1 / 2 / 4 kati kadardir (rozet: 1x/2x/4x)
 var EKLEME_KATLARI = { 1: 1, 2: 2, 3: 4 };
 function eklemeEtiketiHtml(n) {
   var k = EKLEME_KATLARI[n];
@@ -10829,7 +10831,7 @@ function eklemeEtiketiHtml(n) {
 }
 function eklemeNotuHtml() {
   return '<div style="margin-top:8px;padding:8px 10px;background:#0f172a;border:1px dashed #334155;border-radius:8px;font-size:11.5px;line-height:1.6;color:#94a3b8">' +
-    'Ekleme miktarları ilk giriş miktarına göre belirlenir: E1 +1x, E2 +2x, E3 +4x. Örnek: 10 USDT ile girildiyse E1\'de +10, E2\'de +20, E3\'te +40 USDT eklenir (toplam pozisyon 10, 20, 40, 80 USDT).</div>';
+    'Örnek: 10 USDT ile girildiyse E1\'de +10 (1x), E2\'de +20 (2x), E3\'te +40 USDT (4x) eklenir. Stop olursa zarar: ekleme yoksa −%40, üç ekleme de varsa −%18. Fiyat ortalama girişin %0,5 ROI üstüne çıkarsa eklenen miktar çıkılır, E1–E3 yeniden açılır.</div>';
 }
 
 function ddSeviyeSatiri(etiket, deger, renk) {
