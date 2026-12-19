@@ -110,6 +110,8 @@
   }
   .badge { font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 20px; }
   .badge.long { background: #052e16; color: #4ade80; }
+  .takip-pil { cursor: pointer; font-size: 11px; font-weight: 500; margin-left: 8px; padding: 3px 9px; border-radius: 12px; background: #1e293b; color: #93c5fd; border: 1px solid #334155; white-space: nowrap; vertical-align: middle; }
+  .takip-pil.takip-acik { background: #052e16; color: #4ade80; border-color: #14532d; }
   .badge.aktif { background: #0c1a3d; color: #60a5fa; }
   .badge.short { background: #2d0a0a; color: #f87171; }
   .badge.tp { background: #052e16; color: #4ade80; }
@@ -777,14 +779,9 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
   </div>
 
   <div id="portfoy" style="display:none">
-    <div class="bot-filter" style="margin-bottom:10px">
-      <button class="bot-btn active" id="portfoy-alt-takip" onclick="portfoyAltSekmeSec('takip')">Benim Takibim</button>
-      <button class="bot-btn" id="portfoy-alt-simulasyon" onclick="portfoyAltSekmeSec('simulasyon')">Oda Simülasyonu</button>
-      <button class="bot-btn" id="portfoy-alt-paper" onclick="portfoyAltSekmeSec('paper')">Paper Trading</button>
-    </div>
+    <div style="font-size:18px;font-weight:700;color:#e2e8f0;margin:4px 0 4px">Takip listem</div>
+    <div style="font-size:12.5px;color:#94a3b8;margin-bottom:12px;line-height:1.6">Yalnızca durum gösterir. Al-sat önerisi değildir; kendi pozisyonunuzu takip ediniz.</div>
     <div id="portfoy-icerik"><div class="loading">Yukleniyor...</div></div>
-    <div id="portfoy-simulasyon-icerik" style="display:none"></div>
-    <div id="portfoy-paper-icerik" style="display:none"></div>
   </div>
 
   <div id="rehber" style="display:none">
@@ -1402,7 +1399,7 @@ function veriYukle() {
         takipDurumu[k.bot + "|" + k.sembol + "|" + k.zaman] = true;
       }
       if (aktifSekme === "sinyaller") sinyalleriGoster();
-      if (aktifSekme === "portfoy") { if (portfoyAltSekme === "simulasyon") simHesapla(); else if (portfoyAltSekme === "paper") paperTradingGoster(); else portfoyGoster(); }
+      if (aktifSekme === "portfoy") portfoyGoster();
     }
   };
   xhr10.send();
@@ -3928,6 +3925,7 @@ function piyasaDurumuGoster() {
 function takipToggle(bot, sembol, zaman) {
   var anahtar = bot + "|" + sembol + "|" + zaman;
   var yeniDurum = !takipDurumu[anahtar];
+  if (!yeniDurum && !confirm("Bu kaydı Takip listenden kaldırmak istiyor musun?")) return;
   takipDurumu[anahtar] = yeniDurum;
   if (aktifSekme === "sinyaller") sinyalleriGoster();
   var xhr = new XMLHttpRequest();
@@ -4131,16 +4129,8 @@ function yoneticiAltSekmeSec(tip) {
 }
 
 function portfoyAltSekmeSec(tip) {
-  portfoyAltSekme = tip;
-  document.getElementById("portfoy-alt-takip").classList.toggle("active", tip === "takip");
-  document.getElementById("portfoy-alt-simulasyon").classList.toggle("active", tip === "simulasyon");
-  document.getElementById("portfoy-alt-paper").classList.toggle("active", tip === "paper");
-  document.getElementById("portfoy-icerik").style.display = tip === "takip" ? "" : "none";
-  document.getElementById("portfoy-simulasyon-icerik").style.display = tip === "simulasyon" ? "" : "none";
-  document.getElementById("portfoy-paper-icerik").style.display = tip === "paper" ? "" : "none";
-  if (tip === "takip") portfoyGoster();
-  else if (tip === "simulasyon") portfoySimulasyonGoster();
-  else paperTradingGoster();
+  portfoyAltSekme = "takip";
+  portfoyGoster();
 }
 
 // Odanin TUM gecmis (kapanmis) sinyallerinden, bileşik (compounding) bir
@@ -4395,63 +4385,97 @@ function paperTradingGoster() {
   xhr.send();
 }
 
+function tlEsc(x) {
+  return String(x === null || x === undefined ? "" : x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function tlFiyat(x) {
+  var n = parseFloat(x);
+  if (!isFinite(n)) return "-";
+  return String(parseFloat(n.toPrecision(7)));
+}
+function tlRoi(yon, taban, fiyat) {
+  var t = parseFloat(taban), f = parseFloat(fiyat);
+  if (!isFinite(t) || !isFinite(f) || !t) return null;
+  var ham = yon === "SHORT" ? (t - f) / t : (f - t) / t;
+  return ham * 100 * 8;
+}
+function tlRoiHtml(v) {
+  if (v === null) return '<span style="color:#64748b">—</span>';
+  return '<span style="color:' + (v >= 0 ? "#4ade80" : "#f87171") + ';font-weight:600">%' + (v >= 0 ? "+" : "") + v.toFixed(1).replace(".", ",") + '</span>';
+}
+function tlHucre(etiket, deger) {
+  return '<div><div style="font-size:11px;color:#64748b">' + etiket + '</div><div style="font-size:13px;font-weight:600;color:#e2e8f0;margin-top:2px">' + deger + '</div></div>';
+}
+
 function portfoyGoster() {
   var alan = document.getElementById("portfoy-icerik");
   if (!alan) return;
   var ozet = sonPortfoy.ozet || {};
   var kayitlar = sonPortfoy.kayitlar || [];
 
-  var getiriRenk = (ozet.toplam_getiri_yuzde || 0) >= 0 ? "#4ade80" : "#f87171";
   var html = '<div id="referans-kutusu" class="signal-card" style="margin-bottom:12px"><div class="loading">Yukleniyor...</div></div>';
   referansBilgisiYukle();
   html += '<div class="stats-grid">';
-  html += '<div class="stat-card"><div class="stat-label">Toplam Takip</div><div class="stat-val blue">' + (ozet.toplam || 0) + '</div></div>';
-  html += '<div class="stat-card"><div class="stat-label">BAŞARILI / BAŞARISIZ</div><div class="stat-val">' + (ozet.tp || 0) + ' / ' + (ozet.stop || 0) + '</div></div>';
-  html += '<div class="stat-card"><div class="stat-label">Takipte (Aktif)</div><div class="stat-val blue">' + (ozet.aktif || 0) + '</div></div>';
-  html += '<div class="stat-card"><div class="stat-label">Sanal Toplam Getiri</div><div class="stat-val" style="color:' + getiriRenk + '">%' + (ozet.toplam_getiri_yuzde || 0) + '</div></div>';
+  html += '<div class="stat-card"><div class="stat-label">Toplam kayıt</div><div class="stat-val blue">' + (ozet.toplam || 0) + '</div></div>';
+  html += '<div class="stat-card"><div class="stat-label">Takipte</div><div class="stat-val blue">' + (ozet.aktif || 0) + '</div></div>';
+  html += '<div class="stat-card"><div class="stat-label">Hedefe ulaştı</div><div class="stat-val" style="color:#4ade80">' + (ozet.tp || 0) + '</div></div>';
+  html += '<div class="stat-card"><div class="stat-label">Stop oldu</div><div class="stat-val" style="color:#f87171">' + (ozet.stop || 0) + '</div></div>';
   html += '</div>';
-  html += '<div style="font-size:11px;color:#64748b;margin:6px 2px 14px">Getiri hesaplamasi, gercek fiyat hareketine ' + (ozet.kaldirac || 8) + 'x sabit kaldirac varsayimi uygulanarak yapilmistir - gercek islem/kazanc degildir, sadece bilgilendirme amaclidir.</div>';
+  html += '<div style="font-size:11px;color:#64748b;margin:6px 2px 14px">ROI, gerçek fiyat hareketine ' + (ozet.kaldirac || 8) + 'x sabit kaldıraç varsayımı uygulanarak hesaplanır. Gerçek işlem veya kazanç değildir; yalnızca bilgilendirme amaçlıdır.</div>';
 
   if (kayitlar.length === 0) {
-    html += '<div class="empty">Henuz takip ettiginiz bir veri yok. Veriler sekmesinde bir karttaki 📍 ikonuna dokunarak takibe alabilirsiniz.</div>';
+    html += '<div class="empty">Henüz takip listenizde kayıt yok. Veriler sekmesinde bir kartın üstündeki "+ Ben de girdim" düğmesine dokunarak ekleyebilirsiniz.</div>';
   } else {
-    html += '<div style="text-align:right;margin-bottom:10px"><span onclick="portfoyHepsiniSil()" style="cursor:pointer;color:#f87171;font-size:12px;background:#2d0a0a;padding:6px 12px;border-radius:8px">Hepsini Sil</span></div>';
+    html += '<div style="text-align:right;margin-bottom:10px"><span onclick="portfoyHepsiniSil()" style="cursor:pointer;color:#f87171;font-size:12px;background:#2d0a0a;padding:6px 12px;border-radius:8px">Hepsini kaldır</span></div>';
     for (var i = kayitlar.length - 1; i >= 0; i--) {
       var k = kayitlar[i];
-      var durumRozeti = k.durum === "tp" ? '<span class="badge long">BAŞARILI</span>' :
-        k.durum === "stop" ? '<span class="badge short">BAŞARISIZ</span>' :
-        '<span class="badge bot">Takipte</span>';
-      var getiriYazi;
-      if (k.getiri_yuzde !== null && k.getiri_yuzde !== undefined) {
-        getiriYazi = '<span style="color:' + (k.getiri_yuzde >= 0 ? "#4ade80" : "#f87171") + ';font-weight:600">%' + (k.getiri_yuzde >= 0 ? "+" : "") + k.getiri_yuzde + '</span>';
-      } else {
-        getiriYazi = '<span style="color:#64748b">—</span>';
-        var eslesenSinyal = null;
-        var botVerisi = tumVeriler[k.bot];
-        if (botVerisi && botVerisi.sinyaller) {
-          for (var si = 0; si < botVerisi.sinyaller.length; si++) {
-            var aday = botVerisi.sinyaller[si];
-            if (aday.sembol === k.sembol && aday.zaman === k.zaman) { eslesenSinyal = aday; break; }
-          }
-        }
-        if (eslesenSinyal) {
-          var canliK = canliFiyatlar[k.sembol];
-          var girisK = parseFloat(eslesenSinyal.giris || eslesenSinyal.maliyet);
-          if (canliK && girisK) {
-            var canliKNum = parseFloat(canliK);
-            var hamYuzdeK = k.yon === "LONG"
-              ? (canliKNum - girisK) / girisK * 100
-              : (girisK - canliKNum) / girisK * 100;
-            var yuzdeK = hamYuzdeK * 8;
-            getiriYazi = '<span style="color:' + (yuzdeK >= 0 ? "#4ade80" : "#f87171") + ';font-weight:600">%' + (yuzdeK >= 0 ? "+" : "") + yuzdeK.toFixed(1) + '</span>';
-          }
-        }
-      }
-      html += '<div class="signal-card" style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px">' +
-        '<div><div style="font-size:13px;font-weight:600">#' + k.sembol + ' <span style="font-size:10px;color:#64748b">(' + k.yon + ')</span></div>' +
-        '<div style="font-size:10px;color:#64748b;margin-top:2px">' + k.zaman + '</div></div>' +
-        '<div style="display:flex;align-items:center;gap:10px"><div style="text-align:right">' + durumRozeti + '<div style="margin-top:4px">' + getiriYazi + '</div></div>' +
-        '<span onclick="portfoyKayitSil(\'' + k.bot + '\',\'' + k.sembol + '\',\'' + k.zaman + '\')" style="cursor:pointer;color:#f87171;font-size:15px" title="Sil">&#128465;</span></div></div>';
+      var asama = k.asama || 0, maks = k.maks_asama || 0;
+      var rozet, rozetBg, rozetRenk;
+      if (k.durum === "tp") { rozet = "Hedefe ulaştı"; rozetBg = "#052e16"; rozetRenk = "#4ade80"; }
+      else if (k.durum === "stop") { rozet = "Stop oldu"; rozetBg = "#2d0a0a"; rozetRenk = "#f87171"; }
+      else if (asama > 0) { rozet = "E" + asama + " seviyesine ulaşıldı"; rozetBg = "#2a1f05"; rozetRenk = "#fbbf24"; }
+      else if (k.ekleme_cikildi) { rozet = "Eklenenler çıkıldı"; rozetBg = "#052e16"; rozetRenk = "#4ade80"; }
+      else { rozet = "Takipte"; rozetBg = "#1e1b4b"; rozetRenk = "#a5b4fc"; }
+
+      var taban = k.maliyet || k.giris;
+      var kapali = (k.durum === "tp" || k.durum === "stop");
+      var roiDeger;
+      if (kapali) roiDeger = (k.getiri_yuzde !== null && k.getiri_yuzde !== undefined) ? k.getiri_yuzde : null;
+      else roiDeger = tlRoi(k.yon, taban, canliFiyatlar[k.sembol]);
+      var anlikYazi = canliFiyatlar[k.sembol] ? tlFiyat(canliFiyatlar[k.sembol]) : "—";
+
+      var asamaChip = function(n) {
+        var stil = "background:#1e293b;color:#64748b";
+        if (asama >= n) stil = "background:#2a1f05;color:#fbbf24;font-weight:600";
+        else if (maks >= n) stil = "background:#052e16;color:#4ade80;font-weight:600";
+        return '<span style="flex:1;text-align:center;font-size:11px;padding:5px 0;border-radius:6px;' + stil + '">E' + n + '</span>';
+      };
+      var kademe = '<div style="display:flex;gap:4px;margin-top:10px">' +
+        '<span style="flex:1;text-align:center;font-size:11px;padding:5px 0;border-radius:6px;background:#052e16;color:#4ade80;font-weight:600">Giriş</span>' +
+        asamaChip(1) + asamaChip(2) + asamaChip(3) + '</div>';
+
+      var not = "";
+      if (k.ekleme_cikildi && !kapali) not = "E" + maks + " seviyesine kadar inildi, fiyat toparlanınca eklenenler çıkıldı. Takip yeni maliyet üzerinden sürüyor.";
+      else if (kapali && maks > 0) not = "E" + maks + " seviyesine kadar inilmişti.";
+      var seviyeler = '<div style="font-size:11.5px;color:#94a3b8;margin-top:8px;line-height:1.6">' +
+        (k.hedef ? 'Hedef ' + tlFiyat(k.hedef) + ' (%7 ROI)' : '') +
+        (k.stop ? ' · Stop ' + tlFiyat(k.stop) : '') + '</div>';
+
+      html += '<div class="signal-card" style="padding:12px 14px">' +
+        '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">' +
+          '<div><div style="font-size:14px;font-weight:600">#' + tlEsc(k.sembol) + ' <span style="font-size:11px;color:#64748b">(' + tlEsc(k.yon) + ' · ' + tlEsc(botAdi(k.bot)) + ')</span></div>' +
+          '<div style="font-size:10px;color:#64748b;margin-top:2px">' + tlEsc(k.zaman) + '</div></div>' +
+          '<div style="display:flex;align-items:center;gap:8px"><span style="font-size:11px;font-weight:600;padding:3px 9px;border-radius:8px;background:' + rozetBg + ';color:' + rozetRenk + '">' + rozet + '</span>' +
+          '<span onclick="portfoyKayitSil(\'' + tlEsc(k.bot) + '\',\'' + tlEsc(k.sembol) + '\',\'' + tlEsc(k.zaman) + '\')" style="cursor:pointer;color:#94a3b8;font-size:11px;border:1px solid #334155;border-radius:8px;padding:3px 8px" title="Takip listemden kaldır">Kaldır</span></div>' +
+        '</div>' +
+        '<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px">' +
+          tlHucre("Giriş", tlFiyat(k.giris)) +
+          tlHucre(kapali ? "Çıkış fiyatı" : "Anlık", kapali ? tlFiyat(k.durum === "tp" ? k.hedef : k.stop) : anlikYazi) +
+          tlHucre(kapali ? "Sonuç ROI" : "ROI", tlRoiHtml(roiDeger)) +
+          tlHucre("Ort. maliyet", tlFiyat(taban)) +
+        '</div>' + kademe + seviyeler +
+        (not ? '<div style="font-size:11.5px;color:#cbd5e1;margin-top:6px;line-height:1.6">' + not + '</div>' : '') +
+      '</div>';
     }
   }
   alan.innerHTML = html;
@@ -4469,7 +4493,7 @@ function portfoyKayitSil(bot, sembol, zaman) {
 }
 
 function portfoyHepsiniSil() {
-  if (!confirm("Portfoydeki tum takip ettiginiz verileri silmek istediginize emin misiniz?")) return;
+  if (!confirm("Takip listenizdeki tüm kayıtları kaldırmak istediğinize emin misiniz?")) return;
   var xhr = new XMLHttpRequest();
   xhr.open("POST", API + "/portfoy/temizle", true);
   xhr.setRequestHeader("Content-Type", "application/json");
@@ -4500,7 +4524,7 @@ function guncelle() {
   if (aktifSekme === "balina") balinaGoster();
   if (aktifSekme === "haberler") haberleriGoster();
   if (aktifSekme === "yonetici") yoneticiPaneliGoster();
-  if (aktifSekme === "portfoy") { if (portfoyAltSekme === "simulasyon") simHesapla(); else if (portfoyAltSekme === "paper") paperTradingGoster(); else portfoyGoster(); }
+  if (aktifSekme === "portfoy") portfoyGoster();
   if (aktifSekme === "destekdirenc") ddYukle(ddSeciliCoin);
 }
 
@@ -4842,7 +4866,7 @@ function sinyalleriGoster() {
     var yildizHtml = '<span onclick="favoriToggle(\'' + s.sembol + '\')" style="cursor:pointer;font-size:16px;margin-left:6px;color:' + (favoriMi ? "#fbbf24" : "#475569") + '">' + (favoriMi ? "&#9733;" : "&#9734;") + '</span>';
     var takipAnahtari = bot + "|" + s.sembol + "|" + s.zaman;
     var takipliMi = !!takipDurumu[takipAnahtari];
-    var takipHtml = '<span onclick="takipToggle(\'' + bot + '\',\'' + s.sembol + '\',\'' + s.zaman + '\')" style="cursor:pointer;font-size:14px;margin-left:6px" title="Sanal Portfoyde Takip Et">' + (takipliMi ? "📌" : "📍") + '</span>';
+    var takipHtml = '<span class="takip-pil' + (takipliMi ? ' takip-acik' : '') + '" onclick="takipToggle(\'' + bot + '\',\'' + s.sembol + '\',\'' + s.zaman + '\')" title="' + (takipliMi ? 'Takip listemden kaldir' : 'Takip listeme ekle') + '">' + (takipliMi ? '&#10003; Takipte' : '+ Ben de girdim') + '</span>';
 
     var pnlHtml = ""; // ROI artik rozet satirinda degil, ANLIK FIYAT kutusunun yaninda gosteriliyor
 
