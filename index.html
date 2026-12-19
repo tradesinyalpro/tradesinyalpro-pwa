@@ -659,7 +659,9 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
 #grafik.grf-tam{position:fixed;inset:0;z-index:4500;background:#0a0f1e;display:flex!important;flex-direction:column;padding:6px 8px!important;overflow:hidden}
 #grafik.grf-tam .grf-gizle{display:none!important}
 .grf-sadece-tam{display:none}
+#grafik.grf-tam #grf-ust-satir{flex-wrap:wrap;row-gap:6px}
 #grafik.grf-tam .grf-sadece-tam{display:block}
+#grafik.grf-tam #grf-x-btn{display:block}
 #grafik.grf-tam #grf-son-coinler{display:flex}
 #grafik.grf-tam #grf-son-coinler:empty{display:none}
 #grafik.grf-tam #grf-alan{flex:1;min-height:0;display:flex;flex-direction:column}
@@ -691,7 +693,8 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
         style="width:100%;background:#0a0f1e;border:1px solid #1e293b;color:#e2e8f0;padding:10px 12px;border-radius:10px;font-size:14px;box-sizing:border-box">
       <div id="grf-arama-sonuc" style="display:none;position:absolute;top:44px;left:0;right:0;max-height:280px;overflow-y:auto;background:#0f1729;border:1px solid #1e293b;border-radius:10px;z-index:50"></div>
     </div>
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;position:relative">
+    <div id="grf-ust-satir" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;position:relative">
+      <button class="bot-btn grf-sadece-tam" id="grf-x-btn" onclick="grfTamEkran(false)" title="Tam ekrandan çık" style="flex:none;padding:4px 12px;font-size:16px;font-weight:700">✕</button>
       <span id="grf-secili-coin" onclick="grfMiniAc()" style="font-weight:700;font-size:16px;color:#e2e8f0">BTCUSDT</span>
       <span class="grf-sadece-tam" style="position:relative;flex:0 1 170px;min-width:100px">
         <input id="grf-mini-arama" type="text" placeholder="🔍 Coin ara" autocomplete="off" oninput="grfMiniFiltrele()" onfocus="grfMiniFiltrele()" onkeydown="grfMiniTus(event)" onblur="document.getElementById('grf-mini-sonuc').style.display='none'"
@@ -6232,7 +6235,7 @@ function likDetayGoster(el) {
 
 function likDetayAc(sembol) {
   likDetaySembol = sembol;
-  history.pushState({ likDetay: sembol }, "", "");
+  detayGecmisEkle({ likDetay: sembol });
   balinaGoster();
   likidasyonYukle();
   window.scrollTo(0, 0);
@@ -6352,7 +6355,7 @@ var performansDetayBot = null;
 
 function altcoinDetayAc(sembol) {
   altcoinDetaySembol = sembol;
-  history.pushState({ altcoinDetay: sembol }, "", "");
+  detayGecmisEkle({ altcoinDetay: sembol });
   balinaGoster();
 }
 
@@ -6363,7 +6366,7 @@ function altcoinDetayKapat() {
 function balinaCoinDetayAc(sembol) {
   balinaListeScrollY = window.scrollY;
   balinaCoinDetay = sembol;
-  history.pushState({ balinaCoinDetay: sembol }, "", "");
+  detayGecmisEkle({ balinaCoinDetay: sembol });
   balinaGoster();
   window.scrollTo(0, 0);
 }
@@ -6376,6 +6379,122 @@ function balinaCoinDetayKapat() {
   balinaGoster();
   window.scrollTo(0, balinaListeScrollY);
 }
+
+// ==================== GERI TUSU / GECMIS YONETIMI ====================
+// Her sekme degisimi ve her acilan pencere (tam ekran grafik, kart, tekrar oynatma, kullanici izleme)
+// tarayici gecmisine yazilir; telefonun geri tusu once pencereyi kapatir, sonra onceki sekmeye doner.
+// Ilk ekranda geri tusu "cikmak icin tekrar basin" uyarisi verir, 2,5 sn icinde tekrar basilirsa cikar.
+var ustKayit = {}, geriIslemi = false, sekmeDegisiyor = false, cikisHazir = false, gecmisHazir = false, kullaniciEtkilesti = false;
+["pointerdown", "keydown", "touchstart"].forEach(function(o) {
+  window.addEventListener(o, function() { kullaniciEtkilesti = true; }, true);
+});
+var USTLER = {
+  grfTam: { acikMi: function() { return typeof GRF !== "undefined" && !!GRF.tam; }, kapat: function() { grfTamEkran(false); } },
+  kart: { acikMi: function() { return !!secilenKartAnahtari; }, kapat: function() { kartKapat(); } },
+  replay: { acikMi: function() { return typeof replayState !== "undefined" && !!replayState; }, kapat: function() { replayKapat(); } },
+  izleme: { acikMi: function() { return !!document.getElementById("izleme-pencere"); }, kapat: function() { kullaniciIzlemeKapat(); } }
+};
+function gecmisHazirla(sekme) {
+  if (gecmisHazir) return;
+  gecmisHazir = true;
+  try {
+    var s = history.state;
+    if (s && (s.ts_kok || s.ts_sekme || s.ts_ust)) { history.replaceState({ ts_sekme: sekme }, ""); return; }
+    history.replaceState({ ts_kok: 1 }, "");
+    history.pushState({ ts_sekme: sekme }, "");
+  } catch (e) {}
+}
+function detayGecmisEkle(durum) {
+  gecmisHazirla(aktifSekme);
+  durum.ts_sekme = aktifSekme;
+  history.pushState(durum, "", "");
+}
+function ustAcildi(ad) {
+  gecmisHazirla(aktifSekme);
+  if (ustKayit[ad]) return;
+  ustKayit[ad] = true;
+  try { history.pushState({ ts_ust: ad, ts_sekme: aktifSekme }, ""); } catch (e) {}
+}
+function ustKapandi(ad) {
+  if (!ustKayit[ad]) return;
+  ustKayit[ad] = false;
+  if (geriIslemi) return;                       // geri tusuyla kapandi: kayit zaten geri alindi
+  var s = history.state;
+  if (!s || s.ts_ust !== ad) return;
+  try {
+    if (sekmeDegisiyor) history.replaceState({ ts_sekme: s.ts_sekme }, "");   // baska sekmeye geciliyor: kaydi normal sekme kaydina cevir
+    else history.back();                                                       // kapat dugmesi: kaydi geri al (cift geri tusu gerekmesin)
+  } catch (e) {}
+}
+function ustSar(fonksiyonAdi, ad) {
+  var ic = window[fonksiyonAdi];
+  window[fonksiyonAdi] = function() {
+    var once = USTLER[ad].acikMi();
+    var sonuc = ic.apply(this, arguments);
+    var sonra = USTLER[ad].acikMi();
+    if (!once && sonra) ustAcildi(ad);
+    else if (once && !sonra) ustKapandi(ad);
+    return sonuc;
+  };
+}
+ustSar("grfTamEkran", "grfTam");
+ustSar("kartSec", "kart"); ustSar("kartKapat", "kart");
+ustSar("replayAc", "replay"); ustSar("replayKapat", "replay");
+ustSar("kullaniciIzlemeGoster", "izleme"); ustSar("kullaniciIzlemeKapat", "izleme");
+
+var _sekmeAcIc = sekmeAc;
+sekmeAc = function(id, el, geriden) {
+  var onceki = aktifSekme;
+  gecmisHazirla(onceki);
+  sekmeDegisiyor = true;
+  try { _sekmeAcIc(id, el); }
+  finally {
+    sekmeDegisiyor = false;
+    // sekme icinde bir hata olsa bile gecmis kaydi dogru tutulur
+    if (!geriden && !geriIslemi && aktifSekme !== onceki) {
+      try {
+        if (kullaniciEtkilesti) history.pushState({ ts_sekme: aktifSekme }, "");
+        else history.replaceState({ ts_sekme: aktifSekme }, "");   // acilista kendiliginden olan gecis: ek geri adimi olusturma
+      } catch (e) {}
+    }
+  }
+};
+
+function cikisUyarisiGoster() {
+  var e = document.getElementById("cikis-uyari");
+  if (!e) {
+    e = document.createElement("div");
+    e.id = "cikis-uyari";
+    e.style.cssText = "position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:6000;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:20px;padding:10px 18px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,0.5);max-width:90%;text-align:center";
+    document.body.appendChild(e);
+  }
+  e.textContent = "Çıkmak için tekrar geri tuşuna basın";
+  e.style.display = "block";
+  clearTimeout(cikisUyarisiGoster.z);
+  cikisUyarisiGoster.z = setTimeout(function() { e.style.display = "none"; }, 2500);
+}
+
+window.addEventListener("popstate", function(e) {
+  var s = e.state;
+  geriIslemi = true;
+  try {
+    for (var ad in USTLER) {
+      if (USTLER[ad].acikMi() && !(s && s.ts_ust === ad)) USTLER[ad].kapat();
+    }
+    if (s && s.ts_kok) {
+      if (cikisHazir) { cikisHazir = false; geriIslemi = false; history.back(); return; }   // ikinci basis: siteden cik
+      cikisHazir = true;
+      cikisUyarisiGoster();
+      try { history.pushState({ ts_sekme: aktifSekme }, ""); } catch (x) {}
+      setTimeout(function() { cikisHazir = false; }, 2500);
+      return;
+    }
+    if (s && s.ts_sekme && s.ts_sekme !== aktifSekme) {
+      var btn = sekmeButonuBul(s.ts_sekme);
+      if (btn) sekmeAc(s.ts_sekme, btn, true);
+    }
+  } finally { geriIslemi = false; }
+});
 
 window.addEventListener("popstate", function(e) {
   altcoinDetaySembol = (e.state && e.state.altcoinDetay) ? e.state.altcoinDetay : null;
@@ -6394,7 +6513,7 @@ window.addEventListener("popstate", function(e) {
 
 function performansDetayAc(bot) {
   performansDetayBot = bot;
-  history.pushState({ performansDetay: bot }, "", "");
+  detayGecmisEkle({ performansDetay: bot });
   performansGoster();
 }
 
@@ -6681,7 +6800,7 @@ function hyperliquidGoster() {
 function hyperliquidCuzdanDetayAc(adres) {
   balinaListeScrollY = window.scrollY;
   hyperliquidCuzdanDetay = adres;
-  history.pushState({ hyperliquidCuzdanDetay: adres }, "", "");
+  detayGecmisEkle({ hyperliquidCuzdanDetay: adres });
   balinaGoster();
   window.scrollTo(0, 0);
 }
