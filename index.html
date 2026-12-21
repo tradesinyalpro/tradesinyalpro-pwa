@@ -832,6 +832,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
       <button class="bot-btn" id="yonetici-alt-pozisyon" onclick="yoneticiAltSekmeSec('pozisyon')">Pozisyonlar</button>
       <button class="bot-btn" id="yonetici-alt-yayin" onclick="yoneticiAltSekmeSec('yayin')">Yayın Ekranı</button>
       <button class="bot-btn" id="yonetici-alt-cekilis" onclick="yoneticiAltSekmeSec('cekilis')">Çekiliş</button>
+      <button class="bot-btn" id="yonetici-alt-golge" onclick="yoneticiAltSekmeSec('golge')">Yeni Yapı</button>
     </div>
 
     <div id="yonetici-cekilis-icerik" style="display:none">
@@ -868,6 +869,20 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
       </div>
       <div id="yy-kap"><button id="yy-kapat" onclick="yayinTamEkran(false)" title="Tam ekrandan çık (Esc)">✕</button><div id="yy-sahne"></div></div>
       <div style="font-size:11.5px;color:#64748b;margin-top:8px;line-height:1.6">Bu ekran sadece yöneticiye görünür. Yayın programına (OBS) eklemek için tarayıcı kaynağına <b style="color:#94a3b8">https://tradesinyal.pro/?git=yayin</b> adresini yazın, bir kez giriş yapın; sayfa doğrudan tam ekran açılır. Tam ekrandan çıkmak için Esc tuşu ya da sağ üst köşe.</div>
+    </div>
+
+    <div id="yonetici-golge-icerik" style="display:none">
+      <div style="background:#111827;border:1px solid #1e293b;border-radius:12px;padding:12px;margin-bottom:12px">
+        <div style="font-size:14px;font-weight:700;margin-bottom:4px">Yeni yapı denemesi <span style="font-size:11px;color:#f59e0b;font-weight:600">(sadece sen görürsün)</span></div>
+        <div style="font-size:12px;color:#94a3b8;line-height:1.5">Botlar her veriyi ayrıca yeni yapıyla da takip eder: hedef %5 ROI, tek ekleme (E1: %1,3), reset yok, stop %5. Üyeler bunu görmez ve Telegram'a gitmez. USDT sonucu her veri için 10 USDT teminat ve 8x kaldıraçla hesaplanır (komisyon yok).</div>
+        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button class="bot-btn" id="golge-zil" onclick="golgeZilDegistir()">🔔 Zil: Kapalı</button>
+          <span style="font-size:11px;color:#64748b" id="golge-zil-not">Zile her basışta: Kapalı → Sadece yeni veri → Tüm olaylar</span>
+        </div>
+      </div>
+      <div id="golge-ozet"></div>
+      <div class="bot-filter" style="margin:10px 0" id="golge-filtre"></div>
+      <div id="golge-liste"></div>
     </div>
 
     <div id="yonetici-genel-icerik">
@@ -4119,6 +4134,9 @@ function yoneticiAltSekmeSec(tip) {
   document.getElementById("yonetici-alt-pozisyon").classList.toggle("active", tip === "pozisyon");
   document.getElementById("yonetici-alt-yayin").classList.toggle("active", tip === "yayin");
   document.getElementById("yonetici-alt-cekilis").classList.toggle("active", tip === "cekilis");
+  document.getElementById("yonetici-alt-golge").classList.toggle("active", tip === "golge");
+  document.getElementById("yonetici-golge-icerik").style.display = tip === "golge" ? "" : "none";
+  if (tip !== "golge") golgeDurdur();
   document.getElementById("yonetici-cekilis-icerik").style.display = tip === "cekilis" ? "" : "none";
   document.getElementById("yonetici-pozisyon-icerik").style.display = tip === "pozisyon" ? "" : "none";
   document.getElementById("yonetici-genel-icerik").style.display = tip === "genel" ? "" : "none";
@@ -4129,6 +4147,7 @@ function yoneticiAltSekmeSec(tip) {
   else if (tip === "pozisyon") srKayitlariGoster();
   else if (tip === "yayin") yayinEkraniBaslat();
   else if (tip === "cekilis") cekilisBaslat();
+  else if (tip === "golge") golgeBaslat();
   else { srDurumGoster(); trafikPaneliGoster(); botDurumuGoster(); pushDurumGoster(); buyumePaneliGoster(); bakimModuGoster(); guvenlikPaneliGoster(); guvenlikHaritasiGoster(); }
 }
 
@@ -4150,6 +4169,158 @@ function gecmisIndir() {
   };
   xhr.onerror = function() { if (d) d.textContent = "Bağlantı hatası."; };
   xhr.send();
+}
+
+// ==================== YENI YAPI (GOLGE) - SADECE YONETICI ====================
+var GOLGE = { veri: null, oda: "hepsi", durum: "hepsi", zamanlayici: null, mod: 0 };
+
+function golgeBaslat() {
+  golgeYukle();
+  if (GOLGE.zamanlayici) clearInterval(GOLGE.zamanlayici);
+  GOLGE.zamanlayici = setInterval(function() {
+    if (document.hidden) return;
+    golgeYukle();
+  }, 20000);
+}
+function golgeDurdur() {
+  if (GOLGE.zamanlayici) { clearInterval(GOLGE.zamanlayici); GOLGE.zamanlayici = null; }
+}
+function golgeYukle() {
+  var xhr = new XMLHttpRequest();
+  xhr.open("GET", API + "/admin/golge", true);
+  xhr.setRequestHeader("X-Auth-Token", authToken || "");
+  xhr.onload = function() {
+    var kutu = document.getElementById("golge-liste");
+    if (xhr.status !== 200) { if (kutu) kutu.innerHTML = '<div class="signal-card"><div class="loading">Yüklenemedi (hata ' + xhr.status + ').</div></div>'; return; }
+    try { GOLGE.veri = JSON.parse(xhr.responseText); } catch (e) { return; }
+    GOLGE.mod = GOLGE.veri.bildirim || 0;
+    golgeZilGuncelle();
+    golgeCiz();
+  };
+  xhr.onerror = function() {
+    var kutu = document.getElementById("golge-liste");
+    if (kutu && !GOLGE.veri) kutu.innerHTML = '<div class="signal-card"><div class="loading">Bağlantı hatası.</div></div>';
+  };
+  xhr.send();
+}
+function golgeZilGuncelle() {
+  var z = document.getElementById("golge-zil");
+  if (!z) return;
+  var ad = ["Kapalı", "Sadece yeni veri", "Tüm olaylar"][GOLGE.mod] || "Kapalı";
+  z.textContent = "🔔 Zil: " + ad;
+  z.classList.toggle("active", GOLGE.mod > 0);
+}
+function golgeZilDegistir() {
+  var yeni = (GOLGE.mod + 1) % 3;
+  var xhr = new XMLHttpRequest();
+  xhr.open("POST", API + "/admin/golge-bildirim", true);
+  xhr.setRequestHeader("Content-Type", "application/json");
+  xhr.setRequestHeader("X-Auth-Token", authToken || "");
+  xhr.onload = function() {
+    if (xhr.status !== 200) { alert("Zil ayarı kaydedilemedi."); return; }
+    GOLGE.mod = yeni;
+    golgeZilGuncelle();
+    if (yeni > 0 && ("Notification" in window) && (Notification.permission !== "granted" || localStorage.getItem("ts_bildirim_acik") !== "1")) {
+      try { bildirimleriAc(); } catch (e) {}
+    }
+  };
+  xhr.onerror = function() { alert("Bağlantı hatası."); };
+  xhr.send(JSON.stringify({ mod: yeni }));
+}
+function golgeUsdt(n) {
+  var x = parseFloat(n);
+  if (!isFinite(x)) return "-";
+  return (x > 0 ? "+" : "") + x.toFixed(2) + " USDT";
+}
+function golgeStopYuzde(tp, st) {
+  var t = tp + st;
+  return t ? (100 * st / t).toFixed(1) + "%" : "-";
+}
+function golgeFiltreSec(tip, deger) {
+  if (tip === "oda") GOLGE.oda = deger; else GOLGE.durum = deger;
+  golgeCiz();
+}
+function golgeCiz() {
+  var v = GOLGE.veri;
+  if (!v) return;
+  var t = v.toplam, odalar = v.odalar;
+  var html = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">';
+  html += '<div style="background:#0f2a1a;border:1px solid #14532d;border-radius:12px;padding:10px">' +
+    '<div style="font-size:11px;color:#86efac">Yeni yapı (toplam)</div>' +
+    '<div style="font-size:20px;font-weight:700;color:' + (t.pnl >= 0 ? '#22c55e' : '#ef4444') + '">' + golgeUsdt(t.pnl) + '</div>' +
+    '<div style="font-size:11px;color:#94a3b8;margin-top:2px">Hedef ' + t.tp + ' · Stop ' + t.stop + ' (' + golgeStopYuzde(t.tp, t.stop) + ') · Açık ' + t.aktif + '</div></div>';
+  html += '<div style="background:#111827;border:1px solid #1e293b;border-radius:12px;padding:10px">' +
+    '<div style="font-size:11px;color:#94a3b8">Mevcut yapı (aynı dönem)</div>' +
+    '<div style="font-size:20px;font-weight:700;color:#e2e8f0">' + t.ana_tp + ' / ' + t.ana_stop + '</div>' +
+    '<div style="font-size:11px;color:#94a3b8;margin-top:2px">Hedef / Stop (' + golgeStopYuzde(t.ana_tp, t.ana_stop) + ') · Açık ' + t.ana_aktif + '</div></div>';
+  html += '</div>';
+  html += '<div style="margin-top:8px;overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px">' +
+    '<tr style="color:#64748b;text-align:left"><th style="padding:4px 6px">Oda</th><th>Yeni: hedef/stop</th><th>Net</th><th>Mevcut: hedef/stop</th></tr>';
+  var anahtarlar = Object.keys(odalar).sort();
+  for (var i = 0; i < anahtarlar.length; i++) {
+    var o = odalar[anahtarlar[i]];
+    html += '<tr style="border-top:1px solid #1e293b"><td style="padding:5px 6px">' + tlEsc(o.ad) + '</td>' +
+      '<td>' + o.tp + ' / ' + o.stop + ' (' + golgeStopYuzde(o.tp, o.stop) + ')</td>' +
+      '<td style="color:' + (o.pnl >= 0 ? '#22c55e' : '#ef4444') + '">' + golgeUsdt(o.pnl) + '</td>' +
+      '<td>' + o.ana_tp + ' / ' + o.ana_stop + ' (' + golgeStopYuzde(o.ana_tp, o.ana_stop) + ')</td></tr>';
+  }
+  html += '</table></div>';
+  html += '<div style="font-size:10px;color:#64748b;margin-top:4px">Mevcut yapının USDT sonucu burada gösterilmez; karşılaştırma için yukarıdaki hedef/stop sayılarına bak.</div>';
+  document.getElementById("golge-ozet").innerHTML = html;
+
+  // filtre dugmeleri
+  var f = '';
+  var odaSecenek = [["hepsi", "Tüm odalar"]];
+  for (var j = 0; j < anahtarlar.length; j++) odaSecenek.push([anahtarlar[j], odalar[anahtarlar[j]].ad]);
+  for (var a = 0; a < odaSecenek.length; a++) {
+    f += '<button class="bot-btn' + (GOLGE.oda === odaSecenek[a][0] ? ' active' : '') + '" onclick="golgeFiltreSec(\'oda\',\'' + odaSecenek[a][0] + '\')">' + tlEsc(odaSecenek[a][1]) + '</button>';
+  }
+  var durumSecenek = [["hepsi", "Hepsi"], ["aktif", "Açık"], ["kapali", "Kapanan"]];
+  for (var b = 0; b < durumSecenek.length; b++) {
+    f += '<button class="bot-btn' + (GOLGE.durum === durumSecenek[b][0] ? ' active' : '') + '" onclick="golgeFiltreSec(\'durum\',\'' + durumSecenek[b][0] + '\')">' + durumSecenek[b][1] + '</button>';
+  }
+  document.getElementById("golge-filtre").innerHTML = f;
+
+  // kartlar
+  var kartlar = [];
+  for (var k = 0; k < anahtarlar.length; k++) {
+    if (GOLGE.oda !== "hepsi" && GOLGE.oda !== anahtarlar[k]) continue;
+    var liste = odalar[anahtarlar[k]].sinyaller || [];
+    for (var m = 0; m < liste.length; m++) {
+      var s = liste[m];
+      if (GOLGE.durum === "aktif" && s.durum !== "aktif") continue;
+      if (GOLGE.durum === "kapali" && s.durum === "aktif") continue;
+      kartlar.push({ s: s, oda: odalar[anahtarlar[k]].ad });
+    }
+  }
+  kartlar.sort(function(x, y) { return (y.s.zaman || "") < (x.s.zaman || "") ? -1 : 1; });
+  var gosterilen = kartlar.slice(0, 80);
+  var l = '';
+  for (var c = 0; c < gosterilen.length; c++) l += golgeKart(gosterilen[c].s, gosterilen[c].oda);
+  if (!gosterilen.length) l = '<div class="signal-card"><div class="loading">Henüz kayıt yok. Botlar yeni yapıyla çalışmaya başlayınca burada görünecek.</div></div>';
+  else if (kartlar.length > 80) l += '<div style="font-size:11px;color:#64748b;text-align:center;margin:8px">Son 80 kayıt gösteriliyor (' + kartlar.length + ' kayıttan).</div>';
+  document.getElementById("golge-liste").innerHTML = l;
+}
+function golgeKart(s, odaAd) {
+  var rozet, renk;
+  if (s.durum === "aktif") { rozet = s.asama >= 1 ? "E1 doldu" : "Açık"; renk = s.asama >= 1 ? "#f59e0b" : "#3b82f6"; }
+  else if (s.durum === "tp") { rozet = "Hedef " + golgeUsdt(s.pnl); renk = "#22c55e"; }
+  else { rozet = "Stop " + golgeUsdt(s.pnl); renk = "#ef4444"; }
+  var ana = { aktif: "Açık", tp: "Hedef", stop: "Stop" }[s.ana_durum] || "-";
+  return '<div class="signal-card" style="margin-bottom:8px">' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+      '<div><div style="font-size:14px;font-weight:600">#' + tlEsc(s.sembol) + ' <span style="font-size:11px;color:#64748b">(' + tlEsc(s.yon) + ' · ' + tlEsc(odaAd) + ')</span></div>' +
+      '<div style="font-size:10px;color:#64748b;margin-top:2px">' + tlEsc(s.zaman) + (s.sonuc_zamani ? ' → ' + tlEsc(s.sonuc_zamani) : '') + '</div></div>' +
+      '<span style="font-size:11px;font-weight:700;color:' + renk + ';border:1px solid ' + renk + ';border-radius:999px;padding:3px 9px;white-space:nowrap">' + rozet + '</span>' +
+    '</div>' +
+    '<div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:#cbd5e1">' +
+      '<span>Giriş: ' + tlFiyat(s.giris) + '</span>' +
+      (s.asama >= 1 ? '<span>Maliyet: ' + tlFiyat(s.maliyet) + '</span>' : '<span style="color:#64748b">E1: ' + tlFiyat(s.e1) + '</span>') +
+      '<span>Hedef: ' + tlFiyat(s.hedef) + '</span>' +
+      '<span>Stop: ' + tlFiyat(s.stop) + '</span>' +
+    '</div>' +
+    '<div style="font-size:11px;color:#64748b;margin-top:6px">Mevcut yapıda: ' + ana + (s.ana_asama ? ' (E' + s.ana_asama + ')' : '') + '</div>' +
+  '</div>';
 }
 
 function portfoyAltSekmeSec(tip) {
@@ -12769,6 +12940,14 @@ function bildirimdenGit(p, deneme) {
     }
     var yyTab = sekmeButonuBul("yonetici");
     if (yyTab) { sekmeAc("yonetici", yyTab); yoneticiAltSekmeSec("yayin"); yayinTamEkran(true); }
+  } else if (p.git === "golge") {
+    // Yeni Yapi zili: sadece yonetici
+    if (hesapDurumu !== "admin") {
+      if (deneme < 40) setTimeout(function() { bildirimdenGit(p, deneme + 1); }, 250);
+      return;
+    }
+    var glTab = sekmeButonuBul("yonetici");
+    if (glTab) { sekmeAc("yonetici", glTab); yoneticiAltSekmeSec("golge"); }
   } else if (p.git === "seviye") {
     var svTab = sekmeButonuBul("seviye");
     if (svTab) sekmeAc("seviye", svTab);
