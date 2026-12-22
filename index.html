@@ -4330,7 +4330,11 @@ function hizliDurumCiz(j) {
       '<span>Maliyet: <b style="color:#e2e8f0">' + htmlKacis(p.maliyet) + '</b></span><span>Teminat: <b style="color:#e2e8f0">' + htmlKacis(p.teminat || "-") + ' USDT</b></span>' +
       '<span>Hedef: <b style="color:#4ade80">' + htmlKacis(p.hedef) + '</b></span><span>Stop: <b style="color:#f87171">' + htmlKacis(p.stop) + '</b></span>' +
       '<span>Ekleme: <b style="color:#60a5fa">' + (p.asama >= 1 ? "doldu" : htmlKacis(p.ekleme || "-")) + '</b></span><span>Açılış: <b style="color:#e2e8f0">' + htmlKacis((p.acilis || "").slice(5, 16)) + '</b></span>' +
-      '</div></div>';
+      '</div>' +
+      (/^[A-Z0-9]{2,20}$/.test(p.sembol) ? '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">' +
+        '<button class="bot-btn" onclick="hizliIptal(\'' + p.sembol + '\',\'birak\')" title="Program bu pozisyona emir göndermeyi bırakır, Binance\'teki emirler olduğu gibi kalır">Takibi bırak</button>' +
+        '<button class="bot-btn" onclick="hizliIptal(\'' + p.sembol + '\',\'kapat\')" style="background:#450a0a;border-color:#b91c1c;color:#fecaca" title="Programın emirlerini siler ve pozisyonu piyasa fiyatından kapatır">Pozisyonu kapat</button></div>' : '') +
+      '</div>';
   }
   var ist = j.ist || {};
   h += '<div style="font-size:11.5px;color:#64748b;margin-top:2px">Bu programla kapanan: <b style="color:#4ade80">' + (ist.kar || 0) + ' hedef</b> · <b style="color:#f87171">' + (ist.zarar || 0) + ' stop</b> · net <b style="color:' + (parseFloat(ist.net) >= 0 ? "#4ade80" : "#f87171") + '">' + hizliSayi(ist.net, 2) + ' USDT</b> (komisyon dahil değil)</div>';
@@ -4345,6 +4349,19 @@ function hizliDurumCiz(j) {
   gc.innerHTML = gh;
   var o = j.olaylar || [];
   ol.innerHTML = '<details style="margin-top:14px"><summary style="font-size:12px;color:#94a3b8;cursor:pointer">Yardımcı programın son olayları (' + o.length + ')</summary><pre style="white-space:pre-wrap;font-size:11px;color:#94a3b8;background:#0c1424;border:1px solid #1e293b;border-radius:8px;padding:8px;margin-top:6px;max-height:260px;overflow:auto">' + htmlKacis(o.join("\n")) + '</pre></details>';
+}
+
+function hizliIptal(sembol, mod) {
+  if (hesapDurumu !== "admin" || !/^[A-Z0-9]{2,20}$/.test(sembol)) return;
+  var soru = mod === "kapat"
+    ? sembol + " pozisyonu piyasa fiyatından KAPATILACAK ve programın hedef/stop/ekleme emirleri silinecek. Emin misin?"
+    : sembol + " için program emir göndermeyi bırakacak. Pozisyon ve Binance'teki emirler olduğu gibi kalacak, sonrasını sen elle yönetmelisin. Emin misin?";
+  if (!confirm(soru)) return;
+  var d = document.getElementById("hizli-ayar-durum");
+  hizliIstek("/iptal", { sembol: sembol, mod: mod }, 30000).then(function(j) {
+    alert((j && j.mesaj) || "İşlem tamamlandı.");
+    hizliDurumYukle();
+  }, function(e) { alert(e.message); });
 }
 
 // ---- Veriler sekmesindeki karttan: onay penceresi ----
