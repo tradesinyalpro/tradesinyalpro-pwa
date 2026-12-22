@@ -111,6 +111,9 @@
   .badge { font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 20px; }
   .badge.long { background: #052e16; color: #4ade80; }
   .takip-pil { cursor: pointer; font-size: 11px; font-weight: 500; margin-left: 8px; padding: 3px 9px; border-radius: 12px; background: #1e293b; color: #93c5fd; border: 1px solid #334155; white-space: nowrap; vertical-align: middle; }
+  .hizli-pil { cursor: pointer; font-size: 11px; font-weight: 700; margin-left: 6px; padding: 3px 9px; border-radius: 12px; background: #422006; color: #fbbf24; border: 1px solid #b45309; white-space: nowrap; vertical-align: middle; }
+  .hizli-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 100000; align-items: center; justify-content: center; padding: 14px; }
+  .hizli-kutu { background: #0a0f1e; border: 1px solid #b45309; border-radius: 14px; padding: 16px; width: 100%; max-width: 380px; color: #e2e8f0; max-height: 92vh; overflow-y: auto; }
   .takip-pil.takip-acik { background: #052e16; color: #4ade80; border-color: #14532d; }
   .badge.aktif { background: #0c1a3d; color: #60a5fa; }
   .badge.short { background: #2d0a0a; color: #f87171; }
@@ -834,6 +837,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
       <button class="bot-btn" id="yonetici-alt-yayin" onclick="yoneticiAltSekmeSec('yayin')">Yayın Ekranı</button>
       <button class="bot-btn" id="yonetici-alt-cekilis" onclick="yoneticiAltSekmeSec('cekilis')">Çekiliş</button>
       <button class="bot-btn" id="yonetici-alt-golge" onclick="yoneticiAltSekmeSec('golge')">Yeni Yapı</button>
+      <button class="bot-btn" id="yonetici-alt-hizli" onclick="yoneticiAltSekmeSec('hizli')">⚡ Hızlı Giriş</button>
     </div>
 
     <div id="yonetici-cekilis-icerik" style="display:none">
@@ -870,6 +874,31 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
       </div>
       <div id="yy-kap"><button id="yy-kapat" onclick="yayinTamEkran(false)" title="Tam ekrandan çık (Esc)">✕</button><div id="yy-sahne"></div></div>
       <div style="font-size:11.5px;color:#64748b;margin-top:8px;line-height:1.6">Bu ekran sadece yöneticiye görünür. Yayın programına (OBS) eklemek için tarayıcı kaynağına <b style="color:#94a3b8">https://tradesinyal.pro/?git=yayin</b> adresini yazın, bir kez giriş yapın; sayfa doğrudan tam ekran açılır. Tam ekrandan çıkmak için Esc tuşu ya da sağ üst köşe.</div>
+    </div>
+
+    <div id="yonetici-hizli-icerik" style="display:none">
+      <div style="background:#111827;border:1px solid #1e293b;border-radius:12px;padding:12px;margin-bottom:12px">
+        <div style="font-size:14px;font-weight:700;margin-bottom:4px">⚡ Hızlı Giriş <span style="font-size:11px;color:#f59e0b;font-weight:600">(sadece sen görürsün)</span></div>
+        <div style="font-size:12px;color:#94a3b8;line-height:1.5">Veriler sekmesindeki kartta ⚡ düğmesine basınca emirler, senin bilgisayarında çalışan yardımcı program üzerinden Binance'e gider. Binance anahtarın siteye ve sunucuya hiç girmez. Kaldıraç 8x, izole. Hedef %5 ROI, tek ekleme %1,3, stop %5.</div>
+        <div id="hizli-baglanti" style="font-size:12.5px;margin-top:8px;color:#94a3b8">● Bağlantı denenmedi</div>
+      </div>
+      <div style="background:#111827;border:1px solid #1e293b;border-radius:12px;padding:12px;margin-bottom:12px">
+        <div style="font-size:13px;font-weight:700;margin-bottom:8px">Bağlantı ayarı <span style="font-size:11px;color:#64748b;font-weight:500">(sadece bu cihazda saklanır)</span></div>
+        <label style="font-size:12px;color:#94a3b8">Yardımcı program adresi</label>
+        <input id="hizli-url" type="url" autocomplete="off" placeholder="https://bilgisayarim.tailXXXX.ts.net" style="width:100%;margin:4px 0 8px;padding:8px;border-radius:8px;border:1px solid #334155;background:#0c1424;color:#e2e8f0;font-size:14px">
+        <label style="font-size:12px;color:#94a3b8">Gizli şifre (ayar dosyasındaki GIZLI_SIFRE)</label>
+        <input id="hizli-sifre" type="password" autocomplete="off" style="width:100%;margin:4px 0 8px;padding:8px;border-radius:8px;border:1px solid #334155;background:#0c1424;color:#e2e8f0;font-size:14px">
+        <label style="font-size:12px;color:#94a3b8">Varsayılan teminat (USDT)</label>
+        <input id="hizli-usdt" type="number" inputmode="decimal" step="any" min="0" style="width:100%;margin:4px 0 10px;padding:8px;border-radius:8px;border:1px solid #334155;background:#0c1424;color:#e2e8f0;font-size:14px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button class="bot-btn" onclick="hizliAyarKaydet()">Kaydet</button>
+          <button class="bot-btn" onclick="hizliBaglantiDene()">Bağlantıyı dene</button>
+          <span id="hizli-ayar-durum" style="font-size:12px;color:#94a3b8"></span>
+        </div>
+      </div>
+      <div id="hizli-durum"></div>
+      <div id="hizli-gecmis"></div>
+      <div id="hizli-olaylar"></div>
     </div>
 
     <div id="yonetici-golge-icerik" style="display:none">
@@ -4138,6 +4167,9 @@ function yoneticiAltSekmeSec(tip) {
   document.getElementById("yonetici-alt-golge").classList.toggle("active", tip === "golge");
   document.getElementById("yonetici-golge-icerik").style.display = tip === "golge" ? "" : "none";
   if (tip !== "golge") golgeDurdur();
+  document.getElementById("yonetici-alt-hizli").classList.toggle("active", tip === "hizli");
+  document.getElementById("yonetici-hizli-icerik").style.display = tip === "hizli" ? "" : "none";
+  if (tip !== "hizli") hizliDurdur();
   document.getElementById("yonetici-cekilis-icerik").style.display = tip === "cekilis" ? "" : "none";
   document.getElementById("yonetici-pozisyon-icerik").style.display = tip === "pozisyon" ? "" : "none";
   document.getElementById("yonetici-genel-icerik").style.display = tip === "genel" ? "" : "none";
@@ -4149,6 +4181,7 @@ function yoneticiAltSekmeSec(tip) {
   else if (tip === "yayin") yayinEkraniBaslat();
   else if (tip === "cekilis") cekilisBaslat();
   else if (tip === "golge") golgeBaslat();
+  else if (tip === "hizli") hizliBaslat();
   else { srDurumGoster(); trafikPaneliGoster(); botDurumuGoster(); pushDurumGoster(); buyumePaneliGoster(); bakimModuGoster(); guvenlikPaneliGoster(); guvenlikHaritasiGoster(); }
 }
 
@@ -4171,6 +4204,262 @@ function gecmisIndir() {
   xhr.onerror = function() { if (d) d.textContent = "Bağlantı hatası."; };
   xhr.send();
 }
+
+// ==================== HIZLI GIRIS - SADECE YONETICI ====================
+// Bu bolum SADECE yonetici hesabinda calisir. Emirleri siteye/sunucuya degil, yoneticinin KENDI bilgisayarindaki
+// "Hizli Giris Yardimcisi" programina gonderir (Binance API anahtari siteye hic girmez). Baglanti bilgileri
+// sadece bu cihazin tarayicisinda (localStorage) saklanir.
+var HIZLI = { zamanlayici: null, kart: null, onizleme: null, onizlemeZamani: 0, mesgul: false, deneme: null, istekNo: 0, onizNo: 0 };
+
+function hizliAyar() {
+  var a = { url: "", sifre: "", usdt: "10" };
+  try {
+    a.url = (localStorage.getItem("hg_url") || "").replace(/\/+$/, "");
+    a.sifre = localStorage.getItem("hg_sifre") || "";
+    a.usdt = localStorage.getItem("hg_usdt") || "10";
+  } catch (e) {}
+  return a;
+}
+function hizliUrlGecerliMi(u) {
+  return /^https:\/\/[A-Za-z0-9.\-]+(:\d{1,5})?$/.test(u) || /^http:\/\/(127\.0\.0\.1|localhost)(:\d{1,5})?$/.test(u);
+}
+function hizliFormDoldur() {
+  var a = hizliAyar();
+  var u = document.getElementById("hizli-url"), s = document.getElementById("hizli-sifre"), t = document.getElementById("hizli-usdt");
+  if (u) u.value = a.url;
+  if (s) s.value = a.sifre;
+  if (t) t.value = a.usdt;
+}
+function hizliAyarKaydet() {
+  var u = (document.getElementById("hizli-url").value || "").trim().replace(/\/+$/, "");
+  var s = (document.getElementById("hizli-sifre").value || "").trim();
+  var t = (document.getElementById("hizli-usdt").value || "").trim().replace(",", ".");
+  var d = document.getElementById("hizli-ayar-durum");
+  if (!hizliUrlGecerliMi(u)) { d.style.color = "#f87171"; d.textContent = "Adres https:// ile başlamalı (örn. https://bilgisayarim.tailXXXX.ts.net)."; return; }
+  if (s.length < 20) { d.style.color = "#f87171"; d.textContent = "Gizli şifre en az 20 karakter olmalı (yardımcı programın ayar dosyasındakiyle aynı)."; return; }
+  var tn = parseFloat(t);
+  if (!(tn > 0)) { d.style.color = "#f87171"; d.textContent = "Varsayılan teminat sıfırdan büyük bir sayı olmalı."; return; }
+  try {
+    localStorage.setItem("hg_url", u);
+    localStorage.setItem("hg_sifre", s);
+    localStorage.setItem("hg_usdt", String(tn));
+  } catch (e) { d.style.color = "#f87171"; d.textContent = "Bu tarayıcı ayarı kaydedemedi."; return; }
+  d.style.color = "#4ade80"; d.textContent = "Kaydedildi (sadece bu cihazda saklanır).";
+  hizliDurumYukle();
+}
+function hizliIstek(yol, govde, zamanAsimi) {
+  var a = hizliAyar();
+  if (!a.url || !a.sifre) return Promise.reject(new Error("Önce Yönetici > Hızlı Giriş sekmesinde bağlantı ayarını yap."));
+  var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+  var t = ctrl ? setTimeout(function() { ctrl.abort(); }, zamanAsimi || 20000) : null;
+  var secenek = { method: govde ? "POST" : "GET", headers: { "X-Hizli-Sifre": a.sifre }, cache: "no-store" };
+  if (govde) { secenek.headers["Content-Type"] = "application/json"; secenek.body = JSON.stringify(govde); }
+  if (ctrl) secenek.signal = ctrl.signal;
+  return fetch(a.url + yol, secenek).then(function(r) {
+    if (t) clearTimeout(t);
+    return r.json().catch(function() { return { ok: false, mesaj: "Beklenmeyen yanıt (HTTP " + r.status + ")" }; }).then(function(j) { j._http = r.status; return j; });
+  }, function() {
+    if (t) clearTimeout(t);
+    throw new Error("Yardımcı programa ulaşılamadı. Bilgisayar açık mı, program çalışıyor mu, Tailscale bağlı mı?");
+  });
+}
+function hizliBaslat() {
+  hizliFormDoldur();
+  hizliDurumYukle();
+  if (HIZLI.zamanlayici) clearInterval(HIZLI.zamanlayici);
+  HIZLI.zamanlayici = setInterval(function() { if (!document.hidden) hizliDurumYukle(); }, 10000);
+}
+function hizliDurdur() {
+  if (HIZLI.zamanlayici) { clearInterval(HIZLI.zamanlayici); HIZLI.zamanlayici = null; }
+}
+function hizliBaglantiYaz(ok, metin) {
+  var e = document.getElementById("hizli-baglanti");
+  if (!e) return;
+  e.style.color = ok ? "#4ade80" : "#f87171";
+  e.textContent = (ok ? "● " : "● ") + metin;
+}
+function hizliBaglantiDene() {
+  var d = document.getElementById("hizli-ayar-durum");
+  if (d) { d.style.color = "#94a3b8"; d.textContent = "Deneniyor..."; }
+  hizliDurumYukle(function(ok, mesaj) {
+    if (d) { d.style.color = ok ? "#4ade80" : "#f87171"; d.textContent = ok ? "Bağlantı tamam." : mesaj; }
+  });
+}
+function hizliDurumYukle(cb) {
+  var no = ++HIZLI.istekNo;
+  hizliIstek("/durum", null, 10000).then(function(j) {
+    if (no !== HIZLI.istekNo) return;
+    if (!j || !j.ok) {
+      var m = (j && j._http === 401) ? "Gizli şifre yanlış." : (j && j._http === 403) ? "Bu site adresine izin verilmedi (yardımcı programın IZINLI_ORIGINLER ayarı)." : ((j && j.mesaj) || "Bağlanamadı.");
+      hizliBaglantiYaz(false, m);
+      if (cb) cb(false, m);
+      return;
+    }
+    hizliBaglantiYaz(true, "Bağlı · yardımcı program v" + (j.surum || "?") + " · " + (j.kaldirac || 8) + "x " + String(j.marjin || "izole").toLowerCase() + " · en fazla " + (j.maks_usdt || "?") + " USDT");
+    hizliDurumCiz(j);
+    if (cb) cb(true, "");
+  }, function(e) {
+    if (no !== HIZLI.istekNo) return;
+    hizliBaglantiYaz(false, e.message);
+    if (cb) cb(false, e.message);
+  });
+}
+function hizliSayi(x, n) {
+  var v = parseFloat(x);
+  return isFinite(v) ? v.toFixed(n === undefined ? 2 : n) : "-";
+}
+function hizliDurumCiz(j) {
+  var el = document.getElementById("hizli-durum"), gc = document.getElementById("hizli-gecmis"), ol = document.getElementById("hizli-olaylar");
+  if (!el) return;
+  var pz = j.pozisyonlar || [];
+  var h = '<div style="font-size:12px;color:#94a3b8;margin:4px 0 8px">Takipteki pozisyonlar (' + pz.length + ')</div>';
+  if (!pz.length) h += '<div style="font-size:12px;color:#64748b;padding:10px;background:#111827;border:1px solid #1e293b;border-radius:10px">Şu an bu program üzerinden açılmış pozisyon yok.</div>';
+  for (var i = 0; i < pz.length; i++) {
+    var p = pz[i];
+    var roi = (p.roi === null || p.roi === undefined) ? null : parseFloat(p.roi);
+    var rr = roi === null ? "#94a3b8" : (roi >= 0 ? "#4ade80" : "#f87171");
+    var yr = p.yon === "LONG" ? "#4ade80" : "#f87171";
+    h += '<div style="background:#111827;border:1px solid ' + (p.sorun ? "#b45309" : "#1e293b") + ';border-radius:10px;padding:10px;margin-bottom:8px">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-weight:700">#' + htmlKacis(p.sembol) + ' <span style="font-size:11px;color:' + yr + '">' + htmlKacis(p.yon) + '</span></span>' +
+      '<span style="font-weight:700;color:' + rr + '">' + (roi === null ? "-" : (roi >= 0 ? "+" : "") + "%" + roi.toFixed(1)) + ' ROI</span></div>' +
+      '<div style="font-size:12px;color:' + (p.sorun ? "#fbbf24" : "#94a3b8") + ';margin:4px 0 6px">' + htmlKacis(p.durum) + '</div>' +
+      '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:2px 12px;font-size:12px;color:#94a3b8">' +
+      '<span>Giriş: <b style="color:#e2e8f0">' + htmlKacis(p.giris) + '</b></span><span>Anlık: <b style="color:#e2e8f0">' + htmlKacis(p.anlik_fiyat || "-") + '</b></span>' +
+      '<span>Maliyet: <b style="color:#e2e8f0">' + htmlKacis(p.maliyet) + '</b></span><span>Teminat: <b style="color:#e2e8f0">' + htmlKacis(p.teminat || "-") + ' USDT</b></span>' +
+      '<span>Hedef: <b style="color:#4ade80">' + htmlKacis(p.hedef) + '</b></span><span>Stop: <b style="color:#f87171">' + htmlKacis(p.stop) + '</b></span>' +
+      '<span>Ekleme: <b style="color:#60a5fa">' + (p.asama >= 1 ? "doldu" : htmlKacis(p.ekleme || "-")) + '</b></span><span>Açılış: <b style="color:#e2e8f0">' + htmlKacis((p.acilis || "").slice(5, 16)) + '</b></span>' +
+      '</div></div>';
+  }
+  var ist = j.ist || {};
+  h += '<div style="font-size:11.5px;color:#64748b;margin-top:2px">Bu programla kapanan: <b style="color:#4ade80">' + (ist.kar || 0) + ' hedef</b> · <b style="color:#f87171">' + (ist.zarar || 0) + ' stop</b> · net <b style="color:' + (parseFloat(ist.net) >= 0 ? "#4ade80" : "#f87171") + '">' + hizliSayi(ist.net, 2) + ' USDT</b> (komisyon dahil değil)</div>';
+  el.innerHTML = h;
+  var g = j.gecmis || [];
+  var gh = '<div style="font-size:12px;color:#94a3b8;margin:14px 0 6px">Son kapanan pozisyonlar</div>';
+  if (!g.length) gh += '<div style="font-size:12px;color:#64748b">Henüz yok.</div>';
+  for (var k = 0; k < g.length; k++) {
+    var x = g[k], nr = parseFloat(x.net) >= 0 ? "#4ade80" : "#f87171";
+    gh += '<div style="display:flex;justify-content:space-between;font-size:12px;padding:5px 2px;border-bottom:1px solid #1e293b"><span style="color:#94a3b8">' + htmlKacis((x.zaman || "").slice(5, 16)) + ' · <b style="color:#e2e8f0">' + htmlKacis(x.sembol) + '</b> ' + htmlKacis(x.yon) + (x.ekleme ? " · eklemeli" : "") + '</span><span style="color:' + nr + '">' + (x.sonuc === "hedef" ? "Hedef" : x.sonuc === "stop" ? "Stop" : "?") + ' · ' + hizliSayi(x.net, 2) + ' USDT</span></div>';
+  }
+  gc.innerHTML = gh;
+  var o = j.olaylar || [];
+  ol.innerHTML = '<details style="margin-top:14px"><summary style="font-size:12px;color:#94a3b8;cursor:pointer">Yardımcı programın son olayları (' + o.length + ')</summary><pre style="white-space:pre-wrap;font-size:11px;color:#94a3b8;background:#0c1424;border:1px solid #1e293b;border-radius:8px;padding:8px;margin-top:6px;max-height:260px;overflow:auto">' + htmlKacis(o.join("\n")) + '</pre></details>';
+}
+
+// ---- Veriler sekmesindeki karttan: onay penceresi ----
+function hizliBul(bot, sembol, zaman) {
+  var d = tumVeriler[bot]; if (!d) return null;
+  var l = d.sinyaller || [];
+  for (var i = 0; i < l.length; i++) { if (l[i].sembol === sembol && l[i].zaman === zaman) return l[i]; }
+  return null;
+}
+function hizliModalKapat() {
+  var m = document.getElementById("hizli-modal");
+  if (m) m.style.display = "none";
+  HIZLI.kart = null; HIZLI.onizleme = null; HIZLI.mesgul = false;
+}
+function hizliGirAc(bot, sembol, zaman) {
+  if (hesapDurumu !== "admin") return;
+  var s = hizliBul(bot, sembol, zaman);
+  if (!s) { alert("Bu veri artık listede yok, sayfayı yenile."); return; }
+  var m = document.getElementById("hizli-modal");
+  if (!m) {
+    m = document.createElement("div");
+    m.id = "hizli-modal";
+    m.className = "hizli-modal";
+    m.onclick = function(e) { if (e.target === m && !HIZLI.mesgul) hizliModalKapat(); };
+    document.body.appendChild(m);
+  }
+  var a = hizliAyar();
+  HIZLI.kart = { bot: bot, sembol: sembol, yon: s.yon || "", giris: String(s.giris || s.maliyet || "") };
+  HIZLI.onizleme = null; HIZLI.mesgul = false;
+  m.style.display = "flex";
+  var yr = HIZLI.kart.yon === "LONG" ? "#4ade80" : "#f87171";
+  m.innerHTML = '<div class="hizli-kutu">' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><div style="font-size:15px;font-weight:700">&#9889; Hızlı gir · #' + htmlKacis(sembol) + ' <span style="color:' + yr + '">' + htmlKacis(HIZLI.kart.yon) + '</span></div>' +
+    '<span style="cursor:pointer;font-size:20px;color:#94a3b8" onclick="if(!HIZLI.mesgul)hizliModalKapat()">&#10005;</span></div>' +
+    '<div style="font-size:11.5px;color:#64748b;margin-bottom:10px">Piyasa fiyatından girer; hedef, stop ve ekleme emirleri gerçek dolum fiyatından otomatik kurulur. Kaldıraç sabit 8x, izole marjin.</div>' +
+    '<label style="font-size:12px;color:#94a3b8">Teminat (USDT)</label>' +
+    '<input id="hizli-modal-usdt" type="number" inputmode="decimal" step="any" min="0" value="' + htmlKacis(a.usdt) + '" oninput="hizliOnizleGecikmeli()" style="width:100%;margin:4px 0 10px;padding:9px;border-radius:8px;border:1px solid #334155;background:#0c1424;color:#e2e8f0;font-size:16px">' +
+    '<div id="hizli-modal-onizleme" style="font-size:13px;line-height:1.7"></div>' +
+    '<div id="hizli-modal-mesaj" style="font-size:12.5px;margin:8px 0"></div>' +
+    '<div style="display:flex;gap:8px;margin-top:6px"><button class="bot-btn" id="hizli-iptal" onclick="hizliModalKapat()" style="flex:1">Vazgeç</button>' +
+    '<button class="bot-btn" id="hizli-gir" onclick="hizliOnayla()" disabled style="flex:2;background:#14532d;border-color:#16a34a;color:#bbf7d0;font-weight:700">Onayla ve gir</button></div></div>';
+  if (!a.url || !a.sifre) {
+    document.getElementById("hizli-modal-onizleme").innerHTML = '<div style="color:#fbbf24">Önce bağlantı ayarını yapmalısın: Yönetici &gt; ⚡ Hızlı Giriş.</div>';
+    return;
+  }
+  hizliOnizle();
+}
+function hizliOnizleGecikmeli() {
+  if (HIZLI.deneme) clearTimeout(HIZLI.deneme);
+  var g = document.getElementById("hizli-gir"); if (g) g.disabled = true;
+  HIZLI.onizleme = null;
+  HIZLI.deneme = setTimeout(hizliOnizle, 500);
+}
+function hizliOnizle() {
+  if (!HIZLI.kart) return;
+  var onizEl = document.getElementById("hizli-modal-onizleme"), msg = document.getElementById("hizli-modal-mesaj"), g = document.getElementById("hizli-gir");
+  var usdt = (document.getElementById("hizli-modal-usdt").value || "").replace(",", ".");
+  if (!(parseFloat(usdt) > 0)) { onizEl.innerHTML = ""; msg.style.color = "#94a3b8"; msg.textContent = "Teminat miktarını (USDT) yaz."; if (g) g.disabled = true; return; }
+  var no = ++HIZLI.onizNo;
+  onizEl.innerHTML = '<div style="color:#94a3b8">Hesaplanıyor...</div>'; msg.textContent = ""; if (g) g.disabled = true;
+  var kart = HIZLI.kart;
+  hizliIstek("/on-kontrol", { sembol: kart.sembol, yon: kart.yon, usdt: usdt, kart_giris: kart.giris }, 15000).then(function(j) {
+    if (!HIZLI.kart || no !== HIZLI.onizNo) return;
+    if (!j || !j.ok) { onizEl.innerHTML = ""; msg.style.color = "#f87171"; msg.textContent = (j && j.mesaj) || "Kontrol yapılamadı."; return; }
+    HIZLI.onizleme = j; HIZLI.onizlemeZamani = Date.now();
+    var kayma = (j.sapma_yuzde !== null && j.sapma_yuzde !== undefined) ? ' <span style="color:#64748b">(karttaki girişten %' + htmlKacis(j.sapma_yuzde) + ')</span>' : "";
+    onizEl.innerHTML =
+      '<div style="display:flex;justify-content:space-between"><span style="color:#94a3b8">Anlık fiyat</span><b>' + htmlKacis(j.fiyat) + kayma + '</b></div>' +
+      '<div style="display:flex;justify-content:space-between"><span style="color:#94a3b8">Teminat → pozisyon</span><b>' + htmlKacis(j.teminat) + ' → ' + htmlKacis(j.pozisyon_usdt) + ' USDT (' + j.kaldirac + 'x ' + htmlKacis(String(j.marjin).toLowerCase()) + ')</b></div>' +
+      '<div style="display:flex;justify-content:space-between"><span style="color:#94a3b8">Hedef (%5 ROI)</span><b style="color:#4ade80">' + htmlKacis(j.hedef) + '</b></div>' +
+      '<div style="display:flex;justify-content:space-between"><span style="color:#94a3b8">Ekleme (+' + htmlKacis(j.ekleme_usdt) + ' USDT, limit)</span><b style="color:#60a5fa">' + htmlKacis(j.ekleme) + '</b></div>' +
+      '<div style="display:flex;justify-content:space-between"><span style="color:#94a3b8">Stop (sabit %5)</span><b style="color:#f87171">' + htmlKacis(j.stop) + '</b></div>' +
+      '<div style="font-size:11px;color:#64748b;margin-top:4px">Seviyeler tahminidir; gerçek dolum fiyatına göre yeniden hesaplanır. Eklemeden sonra hedef yeni ortalamaya göre güncellenir.</div>';
+    if (j.uyarilar && j.uyarilar.length) { msg.style.color = "#fbbf24"; msg.textContent = "⚠ " + j.uyarilar.join(" · "); } else { msg.textContent = ""; }
+    if (g) g.disabled = false;
+  }, function(e) {
+    if (!HIZLI.kart || no !== HIZLI.onizNo) return;
+    onizEl.innerHTML = ""; msg.style.color = "#f87171"; msg.textContent = e.message;
+  });
+}
+function hizliOnayla() {
+  if (HIZLI.mesgul || !HIZLI.kart || !HIZLI.onizleme) return;
+  if (Date.now() - HIZLI.onizlemeZamani > 45000) {   // fiyat eskidiyse once yenile, kullanici tekrar onaylasin
+    var m0 = document.getElementById("hizli-modal-mesaj");
+    hizliOnizle();
+    setTimeout(function() { if (m0 && HIZLI.kart) { m0.style.color = "#fbbf24"; m0.textContent = "Fiyat yenilendi, bilgileri kontrol edip tekrar onayla."; } }, 50);
+    return;
+  }
+  HIZLI.mesgul = true;
+  var g = document.getElementById("hizli-gir"), msg = document.getElementById("hizli-modal-mesaj"), iptal = document.getElementById("hizli-iptal");
+  g.disabled = true; if (iptal) iptal.disabled = true;
+  g.textContent = "Gönderiliyor...";
+  msg.style.color = "#94a3b8"; msg.textContent = "Emir gönderiliyor, bekle...";
+  var kart = HIZLI.kart, oz = HIZLI.onizleme;
+  hizliIstek("/gir", { sembol: kart.sembol, yon: kart.yon, usdt: oz.teminat, onay_fiyat: oz.fiyat, kart_giris: kart.giris }, 40000).then(function(j) {
+    HIZLI.mesgul = false;
+    if (iptal) iptal.disabled = false;
+    if (j && j.ok) {
+      try { localStorage.setItem("hg_usdt", String(oz.teminat)); } catch (e) {}
+      msg.style.color = "#4ade80";
+      msg.innerHTML = '✔ ' + htmlKacis(j.mesaj) + '<br><span style="color:#94a3b8">Giriş ' + htmlKacis(j.giris) + ' · hedef ' + htmlKacis(j.hedef) + ' · stop ' + htmlKacis(j.stop) + ' · ekleme ' + htmlKacis(j.ekleme) + '</span>';
+      g.textContent = "Tamam"; g.disabled = false; g.onclick = hizliModalKapat;
+      document.getElementById("hizli-modal-onizleme").innerHTML = "";
+      HIZLI.onizleme = null;
+    } else {
+      msg.style.color = "#f87171"; msg.textContent = (j && j.mesaj) || "Emir gönderilemedi.";
+      g.textContent = "Yeniden hesapla"; g.disabled = false; g.onclick = function() { g.onclick = hizliOnayla; g.textContent = "Onayla ve gir"; hizliOnizle(); };
+    }
+  }, function(e) {
+    HIZLI.mesgul = false;
+    if (iptal) iptal.disabled = false;
+    msg.style.color = "#f87171";
+    msg.textContent = e.message + " Emrin gidip gitmediğinden emin değilsen Binance'i ve Yönetici > Hızlı Giriş sekmesini kontrol et.";
+    g.textContent = "Yeniden hesapla"; g.disabled = false; g.onclick = function() { g.onclick = hizliOnayla; g.textContent = "Onayla ve gir"; hizliOnizle(); };
+  });
+}
+// ==================== /HIZLI GIRIS ====================
 
 // ==================== YENI YAPI (GOLGE) - SADECE YONETICI ====================
 var GOLGE = { veri: null, oda: "hepsi", durum: "hepsi", zamanlayici: null, mod: 0 };
@@ -5062,6 +5351,7 @@ function sinyalleriGoster() {
     var yildizHtml = '<span onclick="favoriToggle(\'' + s.sembol + '\')" style="cursor:pointer;font-size:16px;margin-left:6px;color:' + (favoriMi ? "#fbbf24" : "#475569") + '">' + (favoriMi ? "&#9733;" : "&#9734;") + '</span>';
     var takipAnahtari = bot + "|" + s.sembol + "|" + s.zaman;
     var takipliMi = !!takipDurumu[takipAnahtari];
+    var hizliHtml = (hesapDurumu === "admin") ? '<span class="hizli-pil" onclick="event.stopPropagation();hizliGirAc(\'' + bot + '\',\'' + s.sembol + '\',\'' + s.zaman + '\')" title="Piyasadan gir, hedef/stop/ekleme emirlerini kur">&#9889; Hızlı gir</span>' : '';
     var takipHtml = '<span class="takip-pil' + (takipliMi ? ' takip-acik' : '') + '" onclick="takipToggle(\'' + bot + '\',\'' + s.sembol + '\',\'' + s.zaman + '\')" title="' + (takipliMi ? 'Takip listemden kaldir' : 'Takip listeme ekle') + '">' + (takipliMi ? '&#10003; Takipte' : '+ Ben de girdim') + '</span>';
 
     var pnlHtml = ""; // ROI artik rozet satirinda degil, ANLIK FIYAT kutusunun yaninda gosteriliyor
@@ -5090,7 +5380,7 @@ function sinyalleriGoster() {
       html += '<div class="sig-header kart-tam-baslik"><span class="kart-tam-isim">#' + s.sembol + '</span>' +
         '<span class="kart-kapat-btn kart-kapat-buyuk" onclick="event.stopPropagation();kartKapat()" title="Kapat">&#10005;</span></div>';
     } else {
-      html += '<div class="sig-header"><div class="sig-symbol"><span class="sig-symbol-tikla" onclick="kartSec(\'' + kartAnahtari.replace(/'/g, "\\'") + '\')">#' + s.sembol + '</span>' + yildizHtml + takipHtml + gorselBtnHtml + kapatBtnHtml + '</div>';
+      html += '<div class="sig-header"><div class="sig-symbol"><span class="sig-symbol-tikla" onclick="kartSec(\'' + kartAnahtari.replace(/'/g, "\\'") + '\')">#' + s.sembol + '</span>' + yildizHtml + takipHtml + hizliHtml + gorselBtnHtml + kapatBtnHtml + '</div>';
       html += '<div class="sig-badges">' + pnlHtml + '<span class="badge ' + cls + '">' + yon + '</span>';
       html += '<span class="badge bot">' + botAdi(bot) + '</span>' + fundingRateHtml + '</div></div>';
     }
