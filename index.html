@@ -96,6 +96,8 @@
   .signal-card.stop { border-left: 3px solid #f87171; opacity: 0.7; }
   .sig-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
   .sig-symbol { font-size: 14px; font-weight: 600; }
+  .sig-header-yon { flex-wrap: wrap; gap: 6px 8px; }
+  .sig-header-yon .sig-badges { width: 100%; justify-content: flex-start; }
   .sig-badges { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
   .balina-iki-sutun { display: flex; gap: 6px; align-items: flex-start; }
   .balina-sutun { flex: 1; min-width: 0; }
@@ -5380,7 +5382,7 @@ function sinyalleriGoster() {
       html += '<div class="sig-header kart-tam-baslik"><span class="kart-tam-isim">#' + s.sembol + '</span>' +
         '<span class="kart-kapat-btn kart-kapat-buyuk" onclick="event.stopPropagation();kartKapat()" title="Kapat">&#10005;</span></div>';
     } else {
-      html += '<div class="sig-header"><div class="sig-symbol"><span class="sig-symbol-tikla" onclick="kartSec(\'' + kartAnahtari.replace(/'/g, "\\'") + '\')">#' + s.sembol + '</span>' + yildizHtml + takipHtml + hizliHtml + gorselBtnHtml + kapatBtnHtml + '</div>';
+      html += '<div class="sig-header' + (hesapDurumu === "admin" ? ' sig-header-yon' : '') + '"><div class="sig-symbol"><span class="sig-symbol-tikla" onclick="kartSec(\'' + kartAnahtari.replace(/'/g, "\\'") + '\')">#' + s.sembol + '</span>' + yildizHtml + takipHtml + hizliHtml + gorselBtnHtml + kapatBtnHtml + '</div>';
       html += '<div class="sig-badges">' + pnlHtml + '<span class="badge ' + cls + '">' + yon + '</span>';
       html += '<span class="badge bot">' + botAdi(bot) + '</span>' + fundingRateHtml + '</div></div>';
     }
