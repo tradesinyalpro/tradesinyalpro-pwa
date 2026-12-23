@@ -786,6 +786,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
       <button class="bot-btn" data-arac="yatay" onclick="grfAracSec('yatay',this)">➖ Yatay</button>
       <button class="bot-btn" data-arac="dikdortgen" onclick="grfAracSec('dikdortgen',this)">▭ Dikdörtgen</button>
       <button class="bot-btn" data-arac="fib" onclick="grfAracSec('fib',this)">🌀 Fibonacci</button>
+      <button class="bot-btn" data-arac="firca" onclick="grfAracSec('firca',this)">🖌 Fırça</button>
       <button class="bot-btn" data-arac="olcum" onclick="grfAracSec('olcum',this)">📏 Ölçüm</button>
       <button class="bot-btn" id="grf-sil-btn" style="display:none;color:#f87171;border-color:#7f1d1d" onclick="grfSeciliSil()">🗑 Seçili çizimi sil</button>
       <button class="bot-btn" onclick="grfCizimeSigdir()">⤢ Çizimlere Sığdır</button>
@@ -8960,6 +8961,8 @@ function grfCbIkon(ad) {
     yatay: '<path d="M2.5 10h15"/><circle cx="10" cy="10" r="1.7" fill="currentColor"/>',
     dikdortgen: '<rect x="3.5" y="5.5" width="13" height="9" rx="1"/>',
     fib: '<path d="M3 4h14M3 8h14M3 12h14M3 16h14"/><path d="M5 16L15 4" stroke-dasharray="2 2"/>',
+    firca: '<path d="M3 16c2-1 2.5-3 4-3.5 1.5-.5 3 .8 2.5 2.4C8.8 17 5 17.5 3 16z" fill="currentColor"/><path d="M9.5 12.5l7-8.5 1 1-7.5 8z"/>',
+    kilit: '<rect x="4.5" y="9" width="11" height="8" rx="1.5"/><path d="M7 9V6.5a3 3 0 016 0V9"/>',
     mik: '<path d="M5 3v7a5 5 0 0010 0V3"/><path d="M5 6.5h3.2M11.8 6.5H15"/>',
     olcum: '<rect x="2.5" y="7" width="15" height="6" rx="1" transform="rotate(-35 10 10)"/><path d="M6 11.5l1 -1M9 9l1.2 -1.2M12 6.8l1 -1" transform="rotate(0)"/>',
     geri: '<path d="M7 5L3.5 8.5 7 12"/><path d="M4 8.5h8a4 4 0 010 8H8"/>',
@@ -8974,12 +8977,13 @@ function grfCbKur() {
   var cb = document.getElementById("grf-cb");
   if (!cb) return;
   GRF_CB.kuruldu = true;
-  try { GRF.miknatis = localStorage.getItem("grf_mik") === "1"; } catch (e) {}
-  var araclar = [["sec", "İmleç"], ["trend", "Trend çizgisi"], ["kanal", "Kanal"], ["yatay", "Yatay çizgi"], ["dikdortgen", "Dikdörtgen"], ["fib", "Fibonacci"], ["olcum", "Ölçüm"]];
+  try { GRF.miknatis = localStorage.getItem("grf_mik") === "1"; GRF.kilit = localStorage.getItem("grf_kilit") === "1"; } catch (e) {}
+  var araclar = [["sec", "İmleç"], ["trend", "Trend çizgisi"], ["kanal", "Kanal"], ["yatay", "Yatay çizgi"], ["dikdortgen", "Dikdörtgen"], ["fib", "Fibonacci"], ["firca", "Fırça (serbest çizim)"], ["olcum", "Ölçüm"]];
   var h = "", i;
   for (i = 0; i < araclar.length; i++) h += '<button type="button" class="grf-cb-b" data-cb="' + araclar[i][0] + '" title="' + araclar[i][1] + '" onclick="grfCbArac(\'' + araclar[i][0] + '\')">' + grfCbIkon(araclar[i][0]) + '</button>';
   h += '<div class="grf-cb-ayrac"></div>';
   h += '<button type="button" class="grf-cb-b" id="grf-cb-mik" title="Mıknatıs: mum uçlarını yakalar (Ctrl basılı tutarak geçici aç/kapat)" onclick="grfMiknatisDegistir()">' + grfCbIkon("mik") + '</button>';
+  h += '<button type="button" class="grf-cb-b" id="grf-cb-kilit" title="Çizimleri kilitle: kaydırırken çizimler kaymaz, seçilmez, silinmez" onclick="grfKilitDegistir()">' + grfCbIkon("kilit") + '</button>';
   h += '<button type="button" class="grf-cb-b" title="Geri al" onclick="grfEskiBtn(\'#grf-arac-alani button[onclick*=grfGeriAl]\').click()">' + grfCbIkon("geri") + '</button>';
   h += '<button type="button" class="grf-cb-b" title="Çizimlere sığdır" onclick="grfEskiBtn(\'#grf-arac-alani button[onclick*=grfCizimeSigdir]\').click()">' + grfCbIkon("sigdir") + '</button>';
   h += '<button type="button" class="grf-cb-b" id="grf-cb-sil" title="Seçili çizimi sil" style="display:none;color:#f87171" onclick="grfSeciliSil()">' + grfCbIkon("sil") + '</button>';
@@ -9059,6 +9063,8 @@ function grfCbYenile() {
   for (i = 0; i < b.length; i++) b[i].classList.toggle("active", GRF.arac === b[i].getAttribute("data-cb"));
   var mk = document.getElementById("grf-cb-mik");
   if (mk) mk.classList.toggle("active", !!GRF.miknatis);
+  var kl = document.getElementById("grf-cb-kilit");
+  if (kl) { kl.classList.toggle("active", !!GRF.kilit); kl.style.color = GRF.kilit ? "#fbbf24" : ""; }
   var s = document.getElementById("grf-sil-btn"), cs = document.getElementById("grf-cb-sil");
   if (cs) cs.style.display = (s && s.style.display !== "none") ? "" : "none";
   var z = document.querySelector("#grf-zaman-alani .bot-btn.active"), mz = document.getElementById("grf-mb-zaman");
@@ -10106,6 +10112,7 @@ function grfAracSec(a, el) {
     yatay: "Yatay çizgi: koymak istediğiniz yere dokunun.",
     dikdortgen: "Dikdörtgen: köşegen boyunca sürükleyin.",
     fib: "Fibonacci: iki noktayı (tepe ve dip) sürükleyerek çizin; seviyeler fiyatlarıyla görünür. Seçip uçlarından uzatabilirsiniz.",
+    firca: "Fırça: basılı tutup serbestçe çizin, bırakınca biter. Seçip taşıyabilir veya silebilirsiniz.",
     olcum: "Ölçüm: sürükleyin, fiyat farkı, yüzde ve süre görünür."
   };
   if (ip) ip.textContent = ipucu[a];
@@ -10127,6 +10134,7 @@ function grfCizimeSigdir() {
   function tAl(v) { if (typeof v === "number" && isFinite(v)) { if (v < tMin) tMin = v; if (v > tMax) tMax = v; } }
   for (i = 0; i < liste.length; i++) {
     var c = liste[i];
+    if (c.tip === "firca") { for (var fz = 0; fz < c.n.length; fz++) { tAl(c.n[fz][0]); pAl(c.n[fz][1]); } continue; }
     pAl(c.p1); pAl(c.p2);
     if (c.tip === "kanal" && typeof c.dp === "number") { pAl(c.p1 + c.dp); pAl(c.p2 + c.dp); }
     if (c.tip !== "yatay") { tAl(c.t1); tAl(c.t2); }
@@ -10152,10 +10160,12 @@ function grfCizimeSigdir() {
 }
 
 function grfGeriAl() {
+  if (GRF.kilit) return;
   if (GRF.cizimler.length) { GRF.cizimler.pop(); grfSeciliAyarla(-1); grfCizimKaydet(); GRF.versiyon++; }
 }
 
 function grfTemizle() {
+  if (GRF.kilit) return;
   if (!GRF.cizimler.length) return;
   if (!confirm("Bu coin ve zaman dilimindeki tüm çizimleriniz silinsin mi?")) return;
   GRF.cizimler = []; grfSeciliAyarla(-1); grfCizimKaydet(); GRF.versiyon++;
@@ -10300,6 +10310,12 @@ function grfNoktaAl(e) {
   }
   return { x: x, y: y, t: t, p: p, sx: sx, sy: sy };
 }
+function grfKilitDegistir() {
+  GRF.kilit = !GRF.kilit;
+  try { localStorage.setItem("grf_kilit", GRF.kilit ? "1" : "0"); } catch (e) {}
+  if (GRF.kilit) { grfSeciliAyarla(-1); if (GRF.arac !== "sec") grfAracSec("sec", null); }
+  grfCbYenile();
+}
 function grfMiknatisDegistir() {
   GRF.miknatis = !GRF.miknatis;
   try { localStorage.setItem("grf_mik", GRF.miknatis ? "1" : "0"); } catch (e) {}
@@ -10332,7 +10348,8 @@ function grfPointerDown(e) {
     return;
   }
   GRF.surukleme = true;
-  GRF.gecici = { tip: GRF.arac, t1: n.t, p1: n.p, t2: n.t, p2: n.p };
+  if (GRF.arac === "firca") GRF.gecici = { tip: "firca", n: [[n.t, n.p]] };
+  else GRF.gecici = { tip: GRF.arac, t1: n.t, p1: n.p, t2: n.t, p2: n.p };
   GRF.versiyon++;
 }
 
@@ -10355,6 +10372,12 @@ function grfPointerMove(e) {
   var n = grfNoktaAl(e);
   if (!n) return;
   e.preventDefault();
+  if (GRF.gecici.tip === "firca") {
+    // her ~3 piksellik harekette bir nokta ekle (aksi halde binlerce nokta birikir)
+    var sn = GRF.gecici.n[GRF.gecici.n.length - 1], sx = grfX(sn[0]), sy = grfY(sn[1]);
+    if (sx === null || sy === null || Math.abs(n.sx - sx) + Math.abs(n.sy - sy) >= 3) { GRF.gecici.n.push([n.t, n.p]); GRF.versiyon++; }
+    return;
+  }
   GRF.gecici.t2 = n.t; GRF.gecici.p2 = n.p;
   GRF.versiyon++;
 }
@@ -10363,6 +10386,20 @@ function grfPointerUp(e) {
   if (!GRF.surukleme || !GRF.gecici) return;
   GRF.surukleme = false;
   var g = GRF.gecici;
+  if (g.tip === "firca") {
+    GRF.gecici = null;
+    if (g.n.length >= 2) {
+      if (g.n.length > 300) {   // sunucu siniri 400 nokta: seyrelt (son nokta korunur)
+        var adim = Math.ceil(g.n.length / 300), az = [], fi;
+        for (fi = 0; fi < g.n.length; fi += adim) az.push(g.n[fi]);
+        if (az[az.length - 1] !== g.n[g.n.length - 1]) az.push(g.n[g.n.length - 1]);
+        g.n = az;
+      }
+      if (grfCizimEkle(g)) grfCizimKaydet();
+    }
+    grfAracSec("sec", null);
+    return;
+  }
   if (g.tip === "kanal" && GRF.kanalAdim === 2) {
     var yb1 = grfY(g.p1), yb2 = grfY(g.p1 + (g.dp || 0));
     if (yb1 === null || yb2 === null || Math.abs(yb2 - yb1) < 6) return;   // cok yakin: tekrar dokunmasini bekle
@@ -10401,6 +10438,14 @@ function grfCizimBul(px, py, tol) {
     var c = GRF.cizimler[i], d = 9999;
     if (c.tip === "yatay") {
       var yy = grfY(c.p1); if (yy !== null) d = Math.abs(py - yy);
+    } else if (c.tip === "firca") {
+      var fa = null, fb, fxa, fya, fxb, fyb;
+      for (var fk = 0; fk < c.n.length; fk++) {
+        fb = c.n[fk]; fxb = grfX(fb[0]); fyb = grfY(fb[1]);
+        if (fxb === null || fyb === null) { fa = null; continue; }
+        if (fa !== null) d = Math.min(d, grfNoktaSegmentUzaklik(px, py, fxa, fya, fxb, fyb));
+        fa = fb; fxa = fxb; fya = fyb;
+      }
     } else {
       var x1 = grfX(c.t1), y1 = grfY(c.p1), x2 = grfX(c.t2), y2 = grfY(c.p2);
       if (x1 === null || x2 === null || y1 === null || y2 === null) continue;
@@ -10435,7 +10480,7 @@ function grfCizimBul(px, py, tol) {
 // ---------- Cizimi tutup tasima / uc noktasindan uzatma ----------
 // Tutamaclar: trend 2 uc; kanal 4 nokta; dikdortgen 4 kose; yatay cizgi sadece govdeden (yukari-asagi).
 function grfTutamaclar(c) {
-  if (c.tip === "yatay") return [];
+  if (c.tip === "yatay" || c.tip === "firca") return [];
   var x1 = grfX(c.t1), y1 = grfY(c.p1), x2 = grfX(c.t2), y2 = grfY(c.p2);
   if (x1 === null || x2 === null || y1 === null || y2 === null) return [];
   if (c.tip === "trend" || c.tip === "fib") return [{ k: 0, x: x1, y: y1 }, { k: 1, x: x2, y: y2 }];
@@ -10459,7 +10504,7 @@ function grfTutamacBul(c, px, py, yaricap) {
 
 // Fare/parmak bir cizimin (veya seciliyse tutamaginin) uzerinde mi? {i, k} ya da null
 function grfTutHedef(e) {
-  if (GRF.arac !== "sec") return null;
+  if (GRF.arac !== "sec" || GRF.kilit) return null;
   var r = document.getElementById("grf-chart").getBoundingClientRect();
   var x = e.clientX - r.left, y = e.clientY - r.top;
   if (x < 0 || y < 0 || x > GRF.chart.timeScale().width()) return null;
@@ -10530,6 +10575,7 @@ function grfTutHareket(e) {
   var o = t.orj, dt = n.t - t.n0.t, dp = n.p - t.n0.p;
   if (t.k < 0) {
     if (c.tip === "yatay") c.p1 = o.p1 + dp;
+    else if (c.tip === "firca") c.n = o.n.map(function(q) { return [q[0] + dt, q[1] + dp]; });
     else { c.t1 = o.t1 + dt; c.t2 = o.t2 + dt; c.p1 = o.p1 + dp; c.p2 = o.p2 + dp; }
   } else if (c.tip === "trend" || c.tip === "fib") {
     if (t.k === 0) { c.t1 = n.t; c.p1 = n.p; } else { c.t2 = n.t; c.p2 = n.p; }
@@ -10569,6 +10615,7 @@ function grfSeciliAyarla(i) {
 }
 
 function grfSeciliSil() {
+  if (GRF.kilit) return;
   if (GRF.secili < 0 || GRF.secili >= GRF.cizimler.length) { grfSeciliAyarla(-1); return; }
   GRF.cizimler.splice(GRF.secili, 1);
   grfCizimKaydet();
@@ -10576,7 +10623,7 @@ function grfSeciliSil() {
 }
 
 function grfSecimBasla(e) {
-  if (GRF.arac !== "sec") return;
+  if (GRF.arac !== "sec" || GRF.kilit) return;
   GRF.dBas = { x: e.clientX, y: e.clientY };
 }
 
@@ -10750,6 +10797,21 @@ function grfCiz() {
       ctx.strokeStyle = "#60a5fa"; ctx.lineWidth = (i === GRF.secili) ? 3.5 : 1.5;
       ctx.beginPath(); ctx.moveTo(0, yh); ctx.lineTo(plotW, yh); ctx.stroke();
       grfEtiket(ctx, fiyatEtiketFormatla(c.p1), plotW - 4, yh - 9, "#93c5fd", true);
+      continue;
+    }
+    if (c.tip === "firca") {
+      var secB = (i === GRF.secili), bx = [], by = [], bk;
+      for (bk = 0; bk < c.n.length; bk++) { bx.push(grfX(c.n[bk][0])); by.push(grfY(c.n[bk][1])); }
+      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = secB ? 4 : 2.5; ctx.lineJoin = "round"; ctx.lineCap = "round";
+      ctx.beginPath();
+      var basladi = false;
+      for (bk = 0; bk < bx.length; bk++) {
+        if (bx[bk] === null || by[bk] === null) { basladi = false; continue; }
+        if (!basladi) { ctx.moveTo(bx[bk], by[bk]); basladi = true; }
+        else if (bk + 1 < bx.length && bx[bk + 1] !== null && by[bk + 1] !== null) ctx.quadraticCurveTo(bx[bk], by[bk], (bx[bk] + bx[bk + 1]) / 2, (by[bk] + by[bk + 1]) / 2);
+        else ctx.lineTo(bx[bk], by[bk]);
+      }
+      ctx.stroke();
       continue;
     }
     var xa = grfX(c.t1), ya = grfY(c.p1), xb = grfX(c.t2), yb = grfY(c.p2);
