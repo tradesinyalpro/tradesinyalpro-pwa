@@ -743,7 +743,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
           <div onclick="grfBorsaAc('mexc')" style="padding:9px 12px;font-size:13px;color:#e2e8f0;cursor:pointer;border-radius:6px">MEXC</div>
         </div>
       </span>
-      <button class="bot-btn" id="grf-tam-btn" onclick="grfTamEkran()" style="flex:none;padding:4px 10px">⛶ Tam ekran</button>
+      <button class="bot-btn" id="grf-tam-btn" onclick="grfTamEkran()" title="Tam ekran (Shift+F)" style="flex:none;padding:4px 10px">⛶ Tam ekran</button>
     </div>
     <div id="grf-son-coinler" class="grf-sadece-tam" style="gap:6px;margin-bottom:6px;overflow-x:auto;white-space:nowrap"></div>
     <div class="bot-filter grf-eski" id="grf-zaman-alani" style="margin-bottom:8px">
@@ -756,11 +756,11 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
       <button class="bot-btn" onclick="grfZamanSec('1w',this)">Haftalık</button>
     </div>
     <div class="bot-filter grf-eski" id="grf-eski-ayar" style="margin-bottom:8px">
-      <button class="bot-btn active" onclick="grfAcKapa('bantAcik',this)">Destek/Direnç Bantları</button>
+      <button class="bot-btn" onclick="grfAcKapa('bantAcik',this)">Destek/Direnç Bantları</button>
       <button class="bot-btn" onclick="grfAcKapa('hedefAcik',this)">Giriş / Hedef Kutusu</button>
       <button class="bot-btn" onclick="grfHedefYonDegistir(this)">Hedef yönü: Yukarı</button>
       <button class="bot-btn" onclick="grfAcKapa('hacimAcik',this)">Hacim</button>
-      <button class="bot-btn active" onclick="grfAcKapa('tabloAcik',this)">Gösterge Tablosu</button>
+      <button class="bot-btn" onclick="grfAcKapa('tabloAcik',this)">Gösterge Tablosu</button>
       <button class="bot-btn" onclick="grfAcKapa('ichAcik',this)">TradeSinyalPro</button>
       <button class="bot-btn" onclick="grfAcKapa('smaAcik',this)">TradeSinyalPro V2</button>
     </div>
@@ -8498,7 +8498,7 @@ var GRF = {
   coin: "BTCUSDT", zaman: "1h", chart: null, seri: null, hacimSeri: null,
   mumlar: [], hacimler: [], t0: 0, step: 3600, istek: 0,
   arac: "sec", cizimler: [], gecici: null, surukleme: false,
-  bantAcik: true, hedefAcik: false, hedefYon: "long", hacimAcik: false, tabloAcik: true, ichAcik: false, smaAcik: false, ind: null, indAnahtar: "",
+  bantAcik: false, hedefAcik: false, hedefYon: "long", hacimAcik: false, tabloAcik: false, ichAcik: false, smaAcik: false, ind: null, indAnahtar: "",
   bantlar: [], atr: 0, versiyon: 0, sonImza: "", donguAktif: false, ilk: false, canliSayac: null,
   canvas: null, ctx: null,
   funding: null, fundingCoin: "", fundingSayac: 0, kanalAdim: 0, limit: 50, sunucuCoin: "", kayitZamani: null, imlec: null, tam: false, rsiChart: null, rsiSeri: null, rsiH: 150, rsiKilit: false
@@ -8609,10 +8609,7 @@ function grfLabGoster() {
   }
   if (!GRF.labYuklendi) {
     GRF.labYuklendi = true;
-    try {
-      var kay = JSON.parse(localStorage.getItem("grf_lab") || "{}");
-      for (var ad in GRF.lab) if (kay[ad] === true) GRF.lab[ad] = true;
-    } catch (e) {}
+    try { localStorage.removeItem("grf_lab"); } catch (e) {}
     var bt = s.querySelectorAll("button[data-lab]");
     for (var i = 0; i < bt.length; i++) bt[i].classList.toggle("active", !!GRF.lab[bt[i].getAttribute("data-lab")]);
     grfLabYanEtkiler();
@@ -8629,7 +8626,6 @@ function grfLabAc(ad, el) {
   if (!grfLabAdminMi() || !(ad in GRF.lab)) return;
   GRF.lab[ad] = !GRF.lab[ad];
   if (el) el.classList.toggle("active", GRF.lab[ad]);
-  try { localStorage.setItem("grf_lab", JSON.stringify(GRF.lab)); } catch (e) {}
   grfLabYanEtkiler();
 }
 function grfLabYanEtkiler() {
@@ -8964,6 +8960,7 @@ function grfCbIkon(ad) {
     yatay: '<path d="M2.5 10h15"/><circle cx="10" cy="10" r="1.7" fill="currentColor"/>',
     dikdortgen: '<rect x="3.5" y="5.5" width="13" height="9" rx="1"/>',
     fib: '<path d="M3 4h14M3 8h14M3 12h14M3 16h14"/><path d="M5 16L15 4" stroke-dasharray="2 2"/>',
+    mik: '<path d="M5 3v7a5 5 0 0010 0V3"/><path d="M5 6.5h3.2M11.8 6.5H15"/>',
     olcum: '<rect x="2.5" y="7" width="15" height="6" rx="1" transform="rotate(-35 10 10)"/><path d="M6 11.5l1 -1M9 9l1.2 -1.2M12 6.8l1 -1" transform="rotate(0)"/>',
     geri: '<path d="M7 5L3.5 8.5 7 12"/><path d="M4 8.5h8a4 4 0 010 8H8"/>',
     sigdir: '<path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/>',
@@ -8977,10 +8974,12 @@ function grfCbKur() {
   var cb = document.getElementById("grf-cb");
   if (!cb) return;
   GRF_CB.kuruldu = true;
+  try { GRF.miknatis = localStorage.getItem("grf_mik") === "1"; } catch (e) {}
   var araclar = [["sec", "İmleç"], ["trend", "Trend çizgisi"], ["kanal", "Kanal"], ["yatay", "Yatay çizgi"], ["dikdortgen", "Dikdörtgen"], ["fib", "Fibonacci"], ["olcum", "Ölçüm"]];
   var h = "", i;
   for (i = 0; i < araclar.length; i++) h += '<button type="button" class="grf-cb-b" data-cb="' + araclar[i][0] + '" title="' + araclar[i][1] + '" onclick="grfCbArac(\'' + araclar[i][0] + '\')">' + grfCbIkon(araclar[i][0]) + '</button>';
   h += '<div class="grf-cb-ayrac"></div>';
+  h += '<button type="button" class="grf-cb-b" id="grf-cb-mik" title="Mıknatıs: mum uçlarını yakalar (Ctrl basılı tutarak geçici aç/kapat)" onclick="grfMiknatisDegistir()">' + grfCbIkon("mik") + '</button>';
   h += '<button type="button" class="grf-cb-b" title="Geri al" onclick="grfEskiBtn(\'#grf-arac-alani button[onclick*=grfGeriAl]\').click()">' + grfCbIkon("geri") + '</button>';
   h += '<button type="button" class="grf-cb-b" title="Çizimlere sığdır" onclick="grfEskiBtn(\'#grf-arac-alani button[onclick*=grfCizimeSigdir]\').click()">' + grfCbIkon("sigdir") + '</button>';
   h += '<button type="button" class="grf-cb-b" id="grf-cb-sil" title="Seçili çizimi sil" style="display:none;color:#f87171" onclick="grfSeciliSil()">' + grfCbIkon("sil") + '</button>';
@@ -9058,6 +9057,8 @@ function grfCbArac(a) {
 function grfCbYenile() {
   var b = document.querySelectorAll("#grf-cb [data-cb]"), i;
   for (i = 0; i < b.length; i++) b[i].classList.toggle("active", GRF.arac === b[i].getAttribute("data-cb"));
+  var mk = document.getElementById("grf-cb-mik");
+  if (mk) mk.classList.toggle("active", !!GRF.miknatis);
   var s = document.getElementById("grf-sil-btn"), cs = document.getElementById("grf-cb-sil");
   if (cs) cs.style.display = (s && s.style.display !== "none") ? "" : "none";
   var z = document.querySelector("#grf-zaman-alani .bot-btn.active"), mz = document.getElementById("grf-mb-zaman");
@@ -10266,13 +10267,43 @@ function grfX(t) {
   return c1 + (c2 - c1) * (l - lo);
 }
 function grfY(p) { return GRF.seri.priceToCoordinate(p); }
+// Miknatis: acikken (veya Ctrl basili tutulurken, tersine) imlec en yakin mumun zamanina oturur ve
+// fiyat, yakindaki (60 px) mumun acilis/yuksek/dusuk/kapanis degerine yapisir.
+function grfMiknatisAktif(e) {
+  var ctrl = !!(e && (e.ctrlKey || e.metaKey));
+  return !!GRF.miknatis !== ctrl;
+}
 function grfNoktaAl(e) {
   var r = GRF.canvas.getBoundingClientRect();
   var x = e.clientX - r.left, y = e.clientY - r.top;
   var l = GRF.chart.timeScale().coordinateToLogical(x);
   var p = GRF.seri.coordinateToPrice(y);
   if (l === null || p === null) return null;
-  return { x: x, y: y, t: GRF.t0 + l * GRF.step, p: p };
+  var t = GRF.t0 + l * GRF.step, sx = x, sy = y;
+  var nm = GRF.mumlar ? GRF.mumlar.length : 0;
+  if (nm && grfMiknatisAktif(e)) {
+    var idx = Math.round(l);
+    if (idx >= 0 && idx < nm) {
+      var m = GRF.mumlar[idx], aday = [m.open, m.high, m.low, m.close], en = null, enD = 1e9, ai, yy, dd;
+      t = GRF.t0 + idx * GRF.step;
+      for (ai = 0; ai < 4; ai++) {
+        yy = GRF.seri.priceToCoordinate(aday[ai]);
+        if (yy === null) continue;
+        dd = Math.abs(yy - y);
+        if (dd < enD) { enD = dd; en = aday[ai]; }
+      }
+      if (en !== null && enD <= 60) p = en;
+      var xx = GRF.chart.timeScale().logicalToCoordinate(idx), y2 = GRF.seri.priceToCoordinate(p);
+      if (xx !== null) sx = xx;
+      if (y2 !== null) sy = y2;
+    }
+  }
+  return { x: x, y: y, t: t, p: p, sx: sx, sy: sy };
+}
+function grfMiknatisDegistir() {
+  GRF.miknatis = !GRF.miknatis;
+  try { localStorage.setItem("grf_mik", GRF.miknatis ? "1" : "0"); } catch (e) {}
+  grfCbYenile();
 }
 
 function grfKanalDp(n) {
@@ -10306,10 +10337,11 @@ function grfPointerDown(e) {
 }
 
 function grfPointerMove(e) {
-  if (GRF.arac === "olcum") {
-    // artı imleç (dikey+yatay kesik çizgi) hem başlamadan önce hem sürüklerken fareyi izler
+  if (GRF.arac === "olcum" || GRF.arac === "dikdortgen") {
+    // artı imleç (dikey+yatay kesik çizgi) hem başlamadan önce hem sürüklerken fareyi izler (mıknatıs açıksa mum ucuna oturur)
     var rc = GRF.canvas.getBoundingClientRect();
-    GRF.imlec = { x: e.clientX - rc.left, y: e.clientY - rc.top };
+    var nn = grfNoktaAl(e);
+    GRF.imlec = nn ? { x: nn.sx, y: nn.sy } : { x: e.clientX - rc.left, y: e.clientY - rc.top };
     if (!GRF.gecici) { GRF.versiyon++; return; }
   }
   if (GRF.arac === "kanal" && GRF.kanalAdim === 2 && GRF.gecici) {
@@ -10561,6 +10593,11 @@ function grfSecimBitir(e) {
 }
 
 function grfTusa(e) {
+  if (aktifSekme === "grafik" && e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && (e.key === "F" || e.key === "f")) {
+    var hd = e.target, hn = hd && hd.tagName;
+    if (hn === "INPUT" || hn === "TEXTAREA" || hn === "SELECT" || (hd && hd.isContentEditable)) return;
+    e.preventDefault(); grfTamEkran(); return;
+  }
   if (aktifSekme === "grafik" && e.key === "Escape" && GRF.kanalAdim === 2) { grfAracSec("sec", null); return; }
   if (aktifSekme === "grafik" && GRF.tam && e.key === "Escape") { grfTamEkran(false); return; }
   if (aktifSekme !== "grafik" || GRF.secili < 0) return;
@@ -10780,7 +10817,7 @@ function grfCiz() {
     }
   }
   // Olcum araci seciliyken: TradingView / Veriler sekmesi gibi ARTI imlec (dikey + yatay kesik cizgi) ve eksen etiketleri
-  if (GRF.arac === "olcum" && GRF.imlec) {
+  if ((GRF.arac === "olcum" || GRF.arac === "dikdortgen") && GRF.imlec) {
     var ax = GRF.imlec.x, ay = GRF.imlec.y;
     ctx.strokeStyle = "rgba(226,232,240,0.45)"; ctx.lineWidth = 1; ctx.setLineDash([5, 4]);
     ctx.beginPath(); ctx.moveTo(0, ay); ctx.lineTo(plotW, ay); ctx.moveTo(ax, 0); ctx.lineTo(ax, plotH); ctx.stroke(); ctx.setLineDash([]);
@@ -10811,6 +10848,31 @@ function grfCiz() {
     }
   }
   ctx.restore();
+  try { grfSeciliEksenEtiketi(ctx, W, plotW, plotH); } catch (e) {}
+}
+
+// Secili dikdortgen / kanalin kenar fiyatlari: TradingView gibi sagdaki fiyat ekseninde renkli kutu olarak
+function grfSeciliEksenEtiketi(ctx, W, plotW, plotH) {
+  var c = GRF.secili >= 0 ? GRF.cizimler[GRF.secili] : null;
+  if (!c || (c.tip !== "dikdortgen" && c.tip !== "kanal")) return;
+  var f = [], renk = c.tip === "dikdortgen" ? "#a855f7" : "#ef4444";
+  if (c.tip === "dikdortgen") f = [c.p1, c.p2];
+  else { var dp = c.dp || 0; f = [c.p1, c.p1 + dp, c.p2, c.p2 + dp]; }
+  var yler = [], i, j, y, tekrar;
+  ctx.font = "bold 11px sans-serif"; ctx.textBaseline = "middle"; ctx.textAlign = "center";
+  for (i = 0; i < f.length; i++) {
+    y = grfY(f[i]);
+    if (y === null || y < 6 || y > plotH - 6) continue;
+    tekrar = false;
+    for (j = 0; j < yler.length; j++) if (Math.abs(yler[j] - y) < 15) tekrar = true;
+    if (tekrar) continue;
+    yler.push(y);
+    ctx.fillStyle = renk;
+    ctx.fillRect(plotW + 1, y - 9, W - plotW - 2, 18);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(fiyatEtiketFormatla(f[i]), plotW + 1 + (W - plotW - 2) / 2, y);
+  }
+  ctx.textAlign = "left";
 }
 
 // ==================== BAKIM MODU (YONETICI) ====================
