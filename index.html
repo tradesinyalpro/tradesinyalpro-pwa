@@ -678,6 +678,25 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
 .grf-tam-acik .sohbet-widget-buton,.grf-tam-acik .sohbet-widget-panel{display:none!important}
 #grf-bolme{display:none;height:16px;align-items:center;justify-content:center;cursor:row-resize;touch-action:none;background:#0f1729;border-top:1px solid #1e293b;border-bottom:1px solid #1e293b;flex:none}
 #grf-bolme span{width:46px;height:4px;border-radius:2px;background:#475569}
+#grafik .grf-eski{display:none!important}
+#grf-ust-satir{flex-wrap:wrap;row-gap:6px}
+.grf-mb{padding:5px 10px!important;font-size:12.5px!important;white-space:nowrap}
+#grf-menu-panel{display:none;position:fixed;z-index:100001;min-width:210px;max-width:92vw;overflow-y:auto;background:#111827;border:1px solid #334155;border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.6);padding:4px}
+.grf-ms{display:flex;align-items:center;gap:8px;padding:9px 12px;font-size:13px;color:#e2e8f0;cursor:pointer;border-radius:6px;white-space:nowrap}
+.grf-ms:hover{background:#1e293b}
+.grf-ms-t{display:inline-block;width:14px;color:#4ade80;font-weight:700;text-align:center}
+.grf-ms-bas{padding:8px 12px 4px;font-size:11px;color:#f59e0b;border-top:1px solid #1e293b;margin-top:4px}
+#grf-cb{position:absolute;left:6px;top:8px;z-index:30;display:flex;flex-direction:column;width:40px;background:rgba(15,23,41,.96);border:1px solid #334155;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.5);overflow:hidden}
+#grf-cb-tut{cursor:grab;touch-action:none;height:20px;flex:none;text-align:center;color:#64748b;font-size:13px;line-height:20px;letter-spacing:-2px;user-select:none;-webkit-user-select:none}
+#grf-cb-liste{overflow-y:auto;display:flex;flex-direction:column;align-items:center;gap:2px;padding:2px 0 4px;scrollbar-width:none}
+#grf-cb-liste::-webkit-scrollbar{display:none}
+#grf-cb.kapali #grf-cb-liste{display:none}
+.grf-cb-b{width:34px;height:34px;flex:none;display:flex;align-items:center;justify-content:center;background:transparent;border:none;border-radius:8px;color:#94a3b8;cursor:pointer;padding:0}
+.grf-cb-b:hover{background:#1e293b;color:#e2e8f0}
+.grf-cb-b.active{background:#1d4ed8;color:#fff}
+.grf-cb-ayrac{width:24px;height:1px;background:#334155;margin:3px 0;flex:none}
+#grf-cb-kat{height:18px;flex:none;text-align:center;color:#64748b;font-size:11px;line-height:18px;cursor:pointer;border-top:1px solid #1e293b}
+#grf-chart > div[style*="left: 8px"][style*="top: 6px"]{left:56px!important}
 #grf-rsi-kutu{display:none;position:relative;flex:none;overflow:hidden;background:#0a0f1e}
 </style>
 <div id="seviye" style="display:none;padding:8px 12px">
@@ -709,6 +728,11 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
         <div id="grf-mini-sonuc" style="display:none;position:absolute;top:32px;left:0;width:200px;max-height:55vh;overflow-y:auto;background:#0f1729;border:1px solid #1e293b;border-radius:10px;z-index:60"></div>
       </span>
       <span id="grf-bilgi" style="font-size:12.5px;color:#94a3b8;text-align:right"></span>
+      <span id="grf-menu-grup" style="display:flex;gap:6px;flex:none">
+        <button type="button" class="bot-btn grf-mb" id="grf-mb-zaman" onclick="grfMenuAc('zaman',this)">1 Saat ▾</button>
+        <button type="button" class="bot-btn grf-mb" id="grf-mb-ind" onclick="grfMenuAc('ind',this)">📊 İndikatörler ▾</button>
+        <button type="button" class="bot-btn grf-mb" id="grf-mb-hedef" onclick="grfMenuAc('hedef',this)">🎯 Hedef ▾</button>
+      </span>
       <span style="position:relative;flex:none">
         <button type="button" onclick="grfBorsaMenuToggle(event)" style="background:#f0b90b;color:#111827;border:none;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap">Borsada Aç ▾</button>
         <div id="grf-borsa-menu" style="display:none;position:absolute;right:0;top:32px;z-index:60;background:#111827;border:1px solid #1e293b;border-radius:10px;padding:4px;min-width:130px;box-shadow:0 6px 18px rgba(0,0,0,0.5)">
@@ -722,7 +746,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
       <button class="bot-btn" id="grf-tam-btn" onclick="grfTamEkran()" style="flex:none;padding:4px 10px">⛶ Tam ekran</button>
     </div>
     <div id="grf-son-coinler" class="grf-sadece-tam" style="gap:6px;margin-bottom:6px;overflow-x:auto;white-space:nowrap"></div>
-    <div class="bot-filter" id="grf-zaman-alani" style="margin-bottom:8px">
+    <div class="bot-filter grf-eski" id="grf-zaman-alani" style="margin-bottom:8px">
       <button class="bot-btn" onclick="grfZamanSec('1m',this)">1 Dk</button>
       <button class="bot-btn" onclick="grfZamanSec('5m',this)">5 Dk</button>
       <button class="bot-btn" onclick="grfZamanSec('15m',this)">15 Dk</button>
@@ -731,7 +755,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
       <button class="bot-btn" onclick="grfZamanSec('1d',this)">Günlük</button>
       <button class="bot-btn" onclick="grfZamanSec('1w',this)">Haftalık</button>
     </div>
-    <div class="bot-filter" style="margin-bottom:8px">
+    <div class="bot-filter grf-eski" id="grf-eski-ayar" style="margin-bottom:8px">
       <button class="bot-btn active" onclick="grfAcKapa('bantAcik',this)">Destek/Direnç Bantları</button>
       <button class="bot-btn" onclick="grfAcKapa('hedefAcik',this)">Giriş / Hedef Kutusu</button>
       <button class="bot-btn" onclick="grfHedefYonDegistir(this)">Hedef yönü: Yukarı</button>
@@ -740,7 +764,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
       <button class="bot-btn" onclick="grfAcKapa('ichAcik',this)">TradeSinyalPro</button>
       <button class="bot-btn" onclick="grfAcKapa('smaAcik',this)">TradeSinyalPro V2</button>
     </div>
-    <div id="grf-lab-satir" class="grf-gizle" style="display:none;margin-bottom:8px">
+    <div id="grf-lab-satir" class="grf-gizle grf-eski" style="display:none;margin-bottom:8px">
       <div style="font-size:11px;color:#f59e0b;margin-bottom:4px">🧪 Gelişmiş göstergeler (sadece sen görürsün)</div>
       <div class="bot-filter">
         <button class="bot-btn" data-lab="vwap" onclick="grfLabAc('vwap',this)">VWAP</button>
@@ -755,7 +779,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
       </div>
     </div>
     <div id="grf-sma-bilgi" style="display:none;font-size:12px;margin-bottom:6px;line-height:1.6"></div>
-    <div class="bot-filter" id="grf-arac-alani" style="margin-bottom:4px">
+    <div class="bot-filter grf-eski" id="grf-arac-alani" style="margin-bottom:4px">
       <button class="bot-btn active" data-arac="sec" onclick="grfAracSec('sec',this)">☝ İmleç</button>
       <button class="bot-btn" data-arac="trend" onclick="grfAracSec('trend',this)">📈 Trend</button>
       <button class="bot-btn" data-arac="kanal" onclick="grfAracSec('kanal',this)">⫽ Kanal</button>
@@ -774,6 +798,11 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
       <div id="grf-chart" style="position:absolute;left:0;top:0;right:0;bottom:0"></div>
       <canvas id="grf-canvas" style="position:absolute;left:0;top:0;pointer-events:none;z-index:5"></canvas>
       <div id="grf-yakala" style="position:absolute;left:0;top:0;width:0;height:0;z-index:6;pointer-events:none;touch-action:none"></div>
+      <div id="grf-cb">
+        <div id="grf-cb-tut" title="Sürükleyerek taşı · çift tıkla: eski yerine">⋮⋮</div>
+        <div id="grf-cb-liste"></div>
+        <div id="grf-cb-kat" title="Çubuğu küçült / aç" onclick="grfCbKatla()">⌃⌄</div>
+      </div>
     </div>
     <div id="grf-bolme" title="Yukarı/aşağı sürükleyin"><span></span></div>
     <div id="grf-rsi-kutu" style="height:150px">
@@ -787,6 +816,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
       <div id="grf-lab-yazi" style="position:absolute;left:8px;top:4px;z-index:5;font-size:11.5px;color:#60a5fa;pointer-events:none"></div>
     </div>
     <div class="grf-gizle" style="font-size:10.5px;color:#64748b;margin-top:5px">Çizimleriniz coin bazında saklanır, tüm zaman dilimlerinde görünür. Giriş yaptıysanız hesabınıza kaydedilir ve her cihazda açılır (coin başına en fazla 50 çizim); misafirlerde sadece bu cihazda kalır.</div>
+    <div id="grf-menu-panel" style="display:none"></div>
     <div id="grf-lab-islem" class="grf-gizle" style="display:none;margin-top:8px;background:#111827;border:1px solid #1e293b;border-radius:10px;padding:10px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="font-size:13px">Büyük işlemler (canlı)</b>
         <span style="font-size:12px;color:#94a3b8">Eşik: <select id="grf-lab-esik" onchange="grfLabEsikDegis(this.value)" style="background:#0c1424;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:2px 4px"><option value="10000">10 bin $</option><option value="25000" selected>25 bin $</option><option value="50000">50 bin $</option><option value="100000">100 bin $</option><option value="250000">250 bin $</option></select></span></div>
@@ -8490,6 +8520,7 @@ function grafikSekmeAc() {
   if (!DD_TOP100_YUKLENDI) ddTop100Yukle();
   grfKurulum();
   grfLabGoster();
+  grfCbKur();
   grfBoyutla();
   if (!grfSonCoinlerOku().length) grfSonCoinEkle(GRF.coin); else grfSonCoinCiz();
   grfYukle(true);
@@ -8920,6 +8951,190 @@ function grfLabDuvarCek() {
   xhr.send();
 }
 
+// ==================== GRAFIK: ACILIR MENULER + TASINABILIR CIZIM CUBUGU ====================
+// Eski dugme satirlari gizli kalir (islevleri ayni); yeni menuler ve cubuk onlari tiklayarak ayni fonksiyonlari calistirir.
+var GRF_CB = { kuruldu: false, acik: "", x: null, y: null, kapali: false };
+function grfEskiBtn(sel) { return document.querySelector(sel); }
+function grfCbIkon(ad) {
+  var s = '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">';
+  var i = {
+    sec: '<path d="M5 3l10 6.5-4.4 1.2L8.6 15z"/>',
+    trend: '<path d="M3.5 15.5L16.5 4.5"/><circle cx="3.5" cy="15.5" r="1.7" fill="currentColor"/><circle cx="16.5" cy="4.5" r="1.7" fill="currentColor"/>',
+    kanal: '<path d="M3 12L16 5M4 17L17 10"/>',
+    yatay: '<path d="M2.5 10h15"/><circle cx="10" cy="10" r="1.7" fill="currentColor"/>',
+    dikdortgen: '<rect x="3.5" y="5.5" width="13" height="9" rx="1"/>',
+    fib: '<path d="M3 4h14M3 8h14M3 12h14M3 16h14"/><path d="M5 16L15 4" stroke-dasharray="2 2"/>',
+    olcum: '<rect x="2.5" y="7" width="15" height="6" rx="1" transform="rotate(-35 10 10)"/><path d="M6 11.5l1 -1M9 9l1.2 -1.2M12 6.8l1 -1" transform="rotate(0)"/>',
+    geri: '<path d="M7 5L3.5 8.5 7 12"/><path d="M4 8.5h8a4 4 0 010 8H8"/>',
+    sigdir: '<path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/>',
+    sil: '<path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10"/>',
+    temizle: '<path d="M3 17l5-5M7 4l9 9-4 4-9-9z"/>'
+  };
+  return s + (i[ad] || "") + '</svg>';
+}
+function grfCbKur() {
+  if (GRF_CB.kuruldu) return;
+  var cb = document.getElementById("grf-cb");
+  if (!cb) return;
+  GRF_CB.kuruldu = true;
+  var araclar = [["sec", "İmleç"], ["trend", "Trend çizgisi"], ["kanal", "Kanal"], ["yatay", "Yatay çizgi"], ["dikdortgen", "Dikdörtgen"], ["fib", "Fibonacci"], ["olcum", "Ölçüm"]];
+  var h = "", i;
+  for (i = 0; i < araclar.length; i++) h += '<button type="button" class="grf-cb-b" data-cb="' + araclar[i][0] + '" title="' + araclar[i][1] + '" onclick="grfCbArac(\'' + araclar[i][0] + '\')">' + grfCbIkon(araclar[i][0]) + '</button>';
+  h += '<div class="grf-cb-ayrac"></div>';
+  h += '<button type="button" class="grf-cb-b" title="Geri al" onclick="grfEskiBtn(\'#grf-arac-alani button[onclick*=grfGeriAl]\').click()">' + grfCbIkon("geri") + '</button>';
+  h += '<button type="button" class="grf-cb-b" title="Çizimlere sığdır" onclick="grfEskiBtn(\'#grf-arac-alani button[onclick*=grfCizimeSigdir]\').click()">' + grfCbIkon("sigdir") + '</button>';
+  h += '<button type="button" class="grf-cb-b" id="grf-cb-sil" title="Seçili çizimi sil" style="display:none;color:#f87171" onclick="grfSeciliSil()">' + grfCbIkon("sil") + '</button>';
+  h += '<button type="button" class="grf-cb-b" title="Tüm çizimleri temizle" onclick="grfEskiBtn(\'#grf-arac-alani button[onclick*=grfTemizle]\').click()">' + grfCbIkon("temizle") + '</button>';
+  document.getElementById("grf-cb-liste").innerHTML = h;
+  try {
+    var k = JSON.parse(localStorage.getItem("grf_cb") || "{}");
+    if (typeof k.x === "number" && typeof k.y === "number") { GRF_CB.x = k.x; GRF_CB.y = k.y; }
+    GRF_CB.kapali = k.kapali === true;
+  } catch (e) {}
+  grfCbKonum();
+  var tut = document.getElementById("grf-cb-tut");
+  tut.addEventListener("pointerdown", function(e) {
+    e.preventDefault();
+    var kutu = document.getElementById("grf-kutu").getBoundingClientRect(), r = cb.getBoundingClientRect();
+    var dx = e.clientX - r.left, dy = e.clientY - r.top;
+    try { tut.setPointerCapture(e.pointerId); } catch (x) {}
+    tut.style.cursor = "grabbing";
+    function hareket(ev) {
+      GRF_CB.x = ev.clientX - dx - kutu.left; GRF_CB.y = ev.clientY - dy - kutu.top;
+      grfCbKonum();
+    }
+    function bitir() {
+      tut.removeEventListener("pointermove", hareket);
+      tut.removeEventListener("pointerup", bitir);
+      tut.removeEventListener("pointercancel", bitir);
+      tut.style.cursor = "grab";
+      grfCbKaydet();
+    }
+    tut.addEventListener("pointermove", hareket);
+    tut.addEventListener("pointerup", bitir);
+    tut.addEventListener("pointercancel", bitir);
+  });
+  tut.addEventListener("dblclick", function() { GRF_CB.x = null; GRF_CB.y = null; grfCbKonum(); grfCbKaydet(); });
+  // eski dugmelerin durumu degisince (aktif arac, zaman, acik/kapali, sil dugmesi) yeni arayuzu esitle
+  if (window.MutationObserver) {
+    var mo = new MutationObserver(function() { grfCbYenile(); });
+    ["grf-zaman-alani", "grf-arac-alani", "grf-lab-satir"].forEach(function(id) {
+      var el = document.getElementById(id);
+      if (el) mo.observe(el, { attributes: true, subtree: true, attributeFilter: ["class", "style"] });
+    });
+    var t = document.getElementById("grf-eski-ayar");
+    if (t) mo.observe(t, { attributes: true, subtree: true, attributeFilter: ["class"], characterData: true, childList: true });
+  }
+  document.addEventListener("pointerdown", function(e) {
+    var p = document.getElementById("grf-menu-panel");
+    if (!p || p.style.display === "none") return;
+    if (p.contains(e.target) || (e.target.closest && e.target.closest("#grf-menu-grup"))) return;
+    grfMenuKapat();
+  }, true);
+  document.addEventListener("keydown", function(e) { if (e.key === "Escape") grfMenuKapat(); });
+  window.addEventListener("resize", function() { grfCbKonum(); grfMenuKapat(); });
+  grfCbYenile();
+}
+function grfCbKonum() {
+  var cb = document.getElementById("grf-cb"), kutu = document.getElementById("grf-kutu");
+  if (!cb || !kutu) return;
+  cb.classList.toggle("kapali", !!GRF_CB.kapali);
+  var W = kutu.clientWidth, H = kutu.clientHeight, w = cb.offsetWidth || 40, h = cb.offsetHeight || 60;
+  var x = GRF_CB.x === null ? 6 : GRF_CB.x, y = GRF_CB.y === null ? 8 : GRF_CB.y;
+  x = Math.max(0, Math.min(Math.max(0, W - w), x)); y = Math.max(0, Math.min(Math.max(0, H - h), y));
+  cb.style.left = x + "px"; cb.style.top = y + "px";
+  cb.style.maxHeight = Math.max(80, H - 16) + "px";
+}
+function grfCbKaydet() {
+  try { localStorage.setItem("grf_cb", JSON.stringify({ x: GRF_CB.x, y: GRF_CB.y, kapali: GRF_CB.kapali })); } catch (e) {}
+}
+function grfCbKatla() {
+  GRF_CB.kapali = !GRF_CB.kapali; grfCbKonum(); grfCbKaydet();
+}
+function grfCbArac(a) {
+  var b = document.querySelector('#grf-arac-alani [data-arac="' + a + '"]');
+  if (b) b.click();
+}
+function grfCbYenile() {
+  var b = document.querySelectorAll("#grf-cb [data-cb]"), i;
+  for (i = 0; i < b.length; i++) b[i].classList.toggle("active", GRF.arac === b[i].getAttribute("data-cb"));
+  var s = document.getElementById("grf-sil-btn"), cs = document.getElementById("grf-cb-sil");
+  if (cs) cs.style.display = (s && s.style.display !== "none") ? "" : "none";
+  var z = document.querySelector("#grf-zaman-alani .bot-btn.active"), mz = document.getElementById("grf-mb-zaman");
+  if (mz) mz.textContent = (z ? z.textContent : "1 Saat") + " ▾";
+  var p = document.getElementById("grf-menu-panel");
+  if (p && p.style.display !== "none" && GRF_CB.acik) grfMenuDoldur(GRF_CB.acik);
+}
+
+// ---- acilir menuler ----
+function grfMenuAc(ad, btn) {
+  var p = document.getElementById("grf-menu-panel");
+  if (!p) return;
+  if (p.style.display !== "none" && GRF_CB.acik === ad) { grfMenuKapat(); return; }
+  GRF_CB.acik = ad; GRF_CB.btn = btn;
+  grfMenuDoldur(ad);
+  p.style.display = "block";
+  grfMenuKonumla();
+}
+function grfMenuKonumla() {
+  var p = document.getElementById("grf-menu-panel"), b = GRF_CB.btn;
+  if (!p || !b) return;
+  var r = b.getBoundingClientRect(), w = p.offsetWidth;
+  var x = Math.max(8, Math.min(window.innerWidth - w - 8, r.left));
+  p.style.left = x + "px"; p.style.top = (r.bottom + 4) + "px";
+  p.style.maxHeight = Math.max(160, window.innerHeight - r.bottom - 16) + "px";
+}
+function grfMenuKapat() {
+  var p = document.getElementById("grf-menu-panel");
+  if (p) p.style.display = "none";
+  GRF_CB.acik = "";
+}
+function grfMenuSatir(etiket, aktif, onclick, tikli) {
+  return '<div class="grf-ms" onclick="' + onclick + '"><span class="grf-ms-t">' + (tikli ? (aktif ? "✓" : "") : (aktif ? "●" : "")) + '</span><span>' + htmlKacis(etiket) + '</span></div>';
+}
+function grfMenuDoldur(ad) {
+  var p = document.getElementById("grf-menu-panel"), h = "", i, b, bt;
+  if (ad === "zaman") {
+    bt = document.querySelectorAll("#grf-zaman-alani .bot-btn");
+    for (i = 0; i < bt.length; i++) h += grfMenuSatir(bt[i].textContent, bt[i].classList.contains("active"), "grfMenuZaman(" + i + ")", false);
+  } else if (ad === "ind") {
+    var oge = [["Destek / Direnç bantları", "bantAcik"], ["Hacim", "hacimAcik"], ["Gösterge tablosu", "tabloAcik"], ["TradeSinyalPro", "ichAcik"], ["TradeSinyalPro V2", "smaAcik"]];
+    for (i = 0; i < oge.length; i++) {
+      b = document.querySelector('#grafik button[onclick*="\'' + oge[i][1] + '\'"]');
+      h += grfMenuSatir(oge[i][0], !!(b && b.classList.contains("active")), "grfMenuAcKapa('" + oge[i][1] + "')", true);
+    }
+    if (grfLabAdminMi()) {
+      h += '<div class="grf-ms-bas">🧪 Gelişmiş (sadece sen görürsün)</div>';
+      bt = document.querySelectorAll("#grf-lab-satir button[data-lab]");
+      for (i = 0; i < bt.length; i++) h += grfMenuSatir(bt[i].textContent, bt[i].classList.contains("active"), "grfMenuLab('" + bt[i].getAttribute("data-lab") + "')", true);
+    }
+  } else if (ad === "hedef") {
+    b = document.querySelector('#grafik button[onclick*="\'hedefAcik\'"]');
+    h += grfMenuSatir("Giriş / Hedef kutusu", !!(b && b.classList.contains("active")), "grfMenuAcKapa('hedefAcik')", true);
+    var yb = document.querySelector('#grafik button[onclick*="grfHedefYonDegistir"]');
+    h += grfMenuSatir(yb ? yb.textContent : "Hedef yönü", false, "grfMenuHedefYon()", true);
+  }
+  document.getElementById("grf-menu-panel").innerHTML = h;
+  grfMenuKonumla();
+}
+function grfMenuZaman(i) {
+  var bt = document.querySelectorAll("#grf-zaman-alani .bot-btn");
+  if (bt[i]) bt[i].click();
+  grfMenuKapat();
+}
+function grfMenuAcKapa(ad) {
+  var b = document.querySelector('#grafik button[onclick*="\'' + ad + '\'"]');
+  if (b) b.click();
+}
+function grfMenuLab(ad) {
+  var b = document.querySelector('#grf-lab-satir button[data-lab="' + ad + '"]');
+  if (b) b.click();
+}
+function grfMenuHedefYon() {
+  var b = document.querySelector('#grafik button[onclick*="grfHedefYonDegistir"]');
+  if (b) b.click();
+}
+
 // ---------- Tam ekran + RSI paneli ----------
 function grfRsiKurulum() {
   var rk = document.getElementById("grf-rsi-chart");
@@ -9247,7 +9462,7 @@ function grfBoyutla() {
     var rk = document.getElementById("grf-rsi-kutu");
     if (rk.clientWidth > 0 && rk.clientHeight > 0) GRF.rsiChart.applyOptions({ width: rk.clientWidth, height: rk.clientHeight });
   }
-  try { grfLabBoyutla(); } catch (e) {}
+  try { grfLabBoyutla(); grfCbKonum(); } catch (e) {}
   GRF.versiyon++;
 }
 
