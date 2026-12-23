@@ -1347,8 +1347,24 @@ var sonVeriYukleZamani = 0;
 var veriDonguBasladi = false;
 // Sekme/uygulama arka plandayken veri cekilmez (gereksiz veri harcamasini onler);
 // one gelince hemen yenilenir.
+// Kullanici uzun suredir hicbir sey yapmadiysa (sekme acik ama kimse bakmiyor) yenileme seyrelir:
+// 15 dk hareketsiz -> 30 sn'de bir, 60 dk hareketsiz -> 60 sn'de bir. Dokunulunca hemen yenilenir.
+var sonHareketZamani = Date.now();
+function hareketKaydet() {
+  var bosta = Date.now() - sonHareketZamani > 900000;
+  sonHareketZamani = Date.now();
+  if (bosta && veriDonguBasladi && !document.hidden && Date.now() - sonVeriYukleZamani > 5000) veriYukle();
+}
+["pointerdown", "keydown", "touchstart", "wheel", "mousemove"].forEach(function(ad) {
+  window.addEventListener(ad, function() {
+    if (Date.now() - sonHareketZamani > 2000) hareketKaydet();
+  }, { passive: true, capture: true });
+});
 function veriDonguAdimi() {
   if (document.hidden) return;
+  var bosluk = Date.now() - sonHareketZamani;
+  var aralik = bosluk > 3600000 ? 55000 : (bosluk > 900000 ? 25000 : 0);
+  if (aralik && Date.now() - sonVeriYukleZamani < aralik) return;
   veriYukle();
 }
 document.addEventListener("visibilitychange", function() {
