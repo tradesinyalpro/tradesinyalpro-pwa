@@ -8977,13 +8977,13 @@ function grfCbKur() {
   var cb = document.getElementById("grf-cb");
   if (!cb) return;
   GRF_CB.kuruldu = true;
-  try { GRF.miknatis = localStorage.getItem("grf_mik") === "1"; GRF.kilit = localStorage.getItem("grf_kilit") === "1"; } catch (e) {}
+  try { GRF.miknatis = localStorage.getItem("grf_mik") === "1"; } catch (e) {}
   var araclar = [["sec", "İmleç"], ["trend", "Trend çizgisi"], ["kanal", "Kanal"], ["yatay", "Yatay çizgi"], ["dikdortgen", "Dikdörtgen"], ["fib", "Fibonacci"], ["firca", "Fırça (serbest çizim)"], ["olcum", "Ölçüm"]];
   var h = "", i;
   for (i = 0; i < araclar.length; i++) h += '<button type="button" class="grf-cb-b" data-cb="' + araclar[i][0] + '" title="' + araclar[i][1] + '" onclick="grfCbArac(\'' + araclar[i][0] + '\')">' + grfCbIkon(araclar[i][0]) + '</button>';
   h += '<div class="grf-cb-ayrac"></div>';
   h += '<button type="button" class="grf-cb-b" id="grf-cb-mik" title="Mıknatıs: mum uçlarını yakalar (Ctrl basılı tutarak geçici aç/kapat)" onclick="grfMiknatisDegistir()">' + grfCbIkon("mik") + '</button>';
-  h += '<button type="button" class="grf-cb-b" id="grf-cb-kilit" title="Çizimleri kilitle: kaydırırken çizimler kaymaz, seçilmez, silinmez" onclick="grfKilitDegistir()">' + grfCbIkon("kilit") + '</button>';
+  h += '<button type="button" class="grf-cb-b" id="grf-cb-kilit" title="Seçili çizimi kilitle / kilidini aç (kilitli çizim taşınmaz ve silinmez)" onclick="grfKilitDegistir()">' + grfCbIkon("kilit") + '</button>';
   h += '<button type="button" class="grf-cb-b" title="Geri al" onclick="grfEskiBtn(\'#grf-arac-alani button[onclick*=grfGeriAl]\').click()">' + grfCbIkon("geri") + '</button>';
   h += '<button type="button" class="grf-cb-b" title="Çizimlere sığdır" onclick="grfEskiBtn(\'#grf-arac-alani button[onclick*=grfCizimeSigdir]\').click()">' + grfCbIkon("sigdir") + '</button>';
   h += '<button type="button" class="grf-cb-b" id="grf-cb-sil" title="Seçili çizimi sil" style="display:none;color:#f87171" onclick="grfSeciliSil()">' + grfCbIkon("sil") + '</button>';
@@ -9064,7 +9064,12 @@ function grfCbYenile() {
   var mk = document.getElementById("grf-cb-mik");
   if (mk) mk.classList.toggle("active", !!GRF.miknatis);
   var kl = document.getElementById("grf-cb-kilit");
-  if (kl) { kl.classList.toggle("active", !!GRF.kilit); kl.style.color = GRF.kilit ? "#fbbf24" : ""; }
+  if (kl) {
+    var sc = GRF.secili >= 0 ? GRF.cizimler[GRF.secili] : null;
+    kl.classList.toggle("active", !!(sc && sc.kilit));
+    kl.style.color = (sc && sc.kilit) ? "#fbbf24" : "";
+    kl.style.opacity = sc ? "1" : "0.4";
+  }
   var s = document.getElementById("grf-sil-btn"), cs = document.getElementById("grf-cb-sil");
   if (cs) cs.style.display = (s && s.style.display !== "none") ? "" : "none";
   var z = document.querySelector("#grf-zaman-alani .bot-btn.active"), mz = document.getElementById("grf-mb-zaman");
@@ -10160,15 +10165,14 @@ function grfCizimeSigdir() {
 }
 
 function grfGeriAl() {
-  if (GRF.kilit) return;
+  if (GRF.cizimler.length && GRF.cizimler[GRF.cizimler.length - 1].kilit) return;
   if (GRF.cizimler.length) { GRF.cizimler.pop(); grfSeciliAyarla(-1); grfCizimKaydet(); GRF.versiyon++; }
 }
 
 function grfTemizle() {
-  if (GRF.kilit) return;
   if (!GRF.cizimler.length) return;
-  if (!confirm("Bu coin ve zaman dilimindeki tüm çizimleriniz silinsin mi?")) return;
-  GRF.cizimler = []; grfSeciliAyarla(-1); grfCizimKaydet(); GRF.versiyon++;
+  if (!confirm("Bu coin ve zaman dilimindeki tüm çizimleriniz silinsin mi? (Kilitli çizimler silinmez.)")) return;
+  GRF.cizimler = GRF.cizimler.filter(function(c) { return c.kilit; }); grfSeciliAyarla(-1); grfCizimKaydet(); GRF.versiyon++;
 }
 
 // Cizimler COIN bazinda saklanir (tum zaman dilimlerinde gorunur). Giris yapan kullanicida ayni liste
@@ -10311,9 +10315,15 @@ function grfNoktaAl(e) {
   return { x: x, y: y, t: t, p: p, sx: sx, sy: sy };
 }
 function grfKilitDegistir() {
-  GRF.kilit = !GRF.kilit;
-  try { localStorage.setItem("grf_kilit", GRF.kilit ? "1" : "0"); } catch (e) {}
-  if (GRF.kilit) { grfSeciliAyarla(-1); if (GRF.arac !== "sec") grfAracSec("sec", null); }
+  var c = GRF.secili >= 0 ? GRF.cizimler[GRF.secili] : null;
+  if (!c) {
+    var ip = document.getElementById("grf-arac-ipucu");
+    if (ip) { ip.classList.remove("grf-gizle"); ip.style.color = "#fbbf24"; ip.textContent = "Önce kilitlemek istediğiniz çizimi seçin (imleçle üzerine tıklayın)."; setTimeout(function() { ip.style.color = ""; }, 3000); }
+    return;
+  }
+  if (c.kilit) delete c.kilit; else c.kilit = true;
+  grfCizimKaydet();
+  GRF.versiyon++;
   grfCbYenile();
 }
 function grfMiknatisDegistir() {
@@ -10504,14 +10514,14 @@ function grfTutamacBul(c, px, py, yaricap) {
 
 // Fare/parmak bir cizimin (veya seciliyse tutamaginin) uzerinde mi? {i, k} ya da null
 function grfTutHedef(e) {
-  if (GRF.arac !== "sec" || GRF.kilit) return null;
+  if (GRF.arac !== "sec") return null;
   var r = document.getElementById("grf-chart").getBoundingClientRect();
   var x = e.clientX - r.left, y = e.clientY - r.top;
   if (x < 0 || y < 0 || x > GRF.chart.timeScale().width()) return null;
   var dokunmatik = e.pointerType === "touch" || e.pointerType === "pen";
   var tol = dokunmatik ? 20 : 12, yaricap = dokunmatik ? 20 : 12;
   var i = -1, k = -1;
-  if (GRF.secili >= 0 && GRF.cizimler[GRF.secili]) {
+  if (GRF.secili >= 0 && GRF.cizimler[GRF.secili] && !GRF.cizimler[GRF.secili].kilit) {
     var kk = grfTutamacBul(GRF.cizimler[GRF.secili], x, y, yaricap);
     if (kk >= 0) { i = GRF.secili; k = kk; }
   }
@@ -10519,6 +10529,7 @@ function grfTutHedef(e) {
     i = grfCizimBul(x, y, tol);
     if (i < 0) return null;
     var c = GRF.cizimler[i];
+    if (c.kilit) return null; // kilitli cizim tutulup tasinmaz (yine de tiklayarak secilir)
     k = grfTutamacBul(c, x, y, yaricap);
     if (c.tip === "dikdortgen" && i !== GRF.secili && k < 0) {
       // secili olmayan dikdortgenin ICINDEN tutulmaz (grafigi kaydirmayi engellemesin); sadece kenardan
@@ -10609,13 +10620,14 @@ function grfTutBitir(e) {
 
 function grfSeciliAyarla(i) {
   GRF.secili = i;
+  try { grfCbYenile(); } catch (e) {}
   var b = document.getElementById("grf-sil-btn");
   if (b) b.style.display = i >= 0 ? "" : "none";
   GRF.versiyon++;
 }
 
 function grfSeciliSil() {
-  if (GRF.kilit) return;
+  if (GRF.secili >= 0 && GRF.cizimler[GRF.secili] && GRF.cizimler[GRF.secili].kilit) return;
   if (GRF.secili < 0 || GRF.secili >= GRF.cizimler.length) { grfSeciliAyarla(-1); return; }
   GRF.cizimler.splice(GRF.secili, 1);
   grfCizimKaydet();
@@ -10623,7 +10635,7 @@ function grfSeciliSil() {
 }
 
 function grfSecimBasla(e) {
-  if (GRF.arac !== "sec" || GRF.kilit) return;
+  if (GRF.arac !== "sec") return;
   GRF.dBas = { x: e.clientX, y: e.clientY };
 }
 
