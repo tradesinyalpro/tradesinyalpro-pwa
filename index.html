@@ -740,6 +740,20 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
       <button class="bot-btn" onclick="grfAcKapa('ichAcik',this)">TradeSinyalPro</button>
       <button class="bot-btn" onclick="grfAcKapa('smaAcik',this)">TradeSinyalPro V2</button>
     </div>
+    <div id="grf-lab-satir" class="grf-gizle" style="display:none;margin-bottom:8px">
+      <div style="font-size:11px;color:#f59e0b;margin-bottom:4px">🧪 Gelişmiş göstergeler (sadece sen görürsün)</div>
+      <div class="bot-filter">
+        <button class="bot-btn" data-lab="vwap" onclick="grfLabAc('vwap',this)">VWAP</button>
+        <button class="bot-btn" data-lab="pd" onclick="grfLabAc('pd',this)">PDH / PDL</button>
+        <button class="bot-btn" data-lab="ema" onclick="grfLabAc('ema',this)">EMA 21</button>
+        <button class="bot-btn" data-lab="st" onclick="grfLabAc('st',this)">Trend çizgisi</button>
+        <button class="bot-btn" data-lab="bos" onclick="grfLabAc('bos',this)">BOS</button>
+        <button class="bot-btn" data-lab="ob" onclick="grfLabAc('ob',this)">OB bölgeleri</button>
+        <button class="bot-btn" data-lab="delta" onclick="grfLabAc('delta',this)">Delta / CVD</button>
+        <button class="bot-btn" data-lab="duvar" onclick="grfLabAc('duvar',this)">Emir duvarları</button>
+        <button class="bot-btn" data-lab="islem" onclick="grfLabAc('islem',this)">Büyük işlemler</button>
+      </div>
+    </div>
     <div id="grf-sma-bilgi" style="display:none;font-size:12px;margin-bottom:6px;line-height:1.6"></div>
     <div class="bot-filter" id="grf-arac-alani" style="margin-bottom:4px">
       <button class="bot-btn active" data-arac="sec" onclick="grfAracSec('sec',this)">☝ İmleç</button>
@@ -768,7 +782,16 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
       <div id="grf-rsi-yazi" style="position:absolute;left:8px;top:4px;z-index:5;font-size:11.5px;color:#a78bfa;pointer-events:none">RSI 14</div>
     </div>
     </div>
+    <div id="grf-lab-kutu" style="display:none;position:relative;flex:none;height:150px;overflow:hidden;background:#0a0f1e;margin-top:4px">
+      <div id="grf-lab-chart" style="position:absolute;left:0;top:0;right:0;bottom:0"></div>
+      <div id="grf-lab-yazi" style="position:absolute;left:8px;top:4px;z-index:5;font-size:11.5px;color:#60a5fa;pointer-events:none"></div>
+    </div>
     <div class="grf-gizle" style="font-size:10.5px;color:#64748b;margin-top:5px">Çizimleriniz coin bazında saklanır, tüm zaman dilimlerinde görünür. Giriş yaptıysanız hesabınıza kaydedilir ve her cihazda açılır (coin başına en fazla 50 çizim); misafirlerde sadece bu cihazda kalır.</div>
+    <div id="grf-lab-islem" class="grf-gizle" style="display:none;margin-top:8px;background:#111827;border:1px solid #1e293b;border-radius:10px;padding:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="font-size:13px">Büyük işlemler (canlı)</b>
+        <span style="font-size:12px;color:#94a3b8">Eşik: <select id="grf-lab-esik" onchange="grfLabEsikDegis(this.value)" style="background:#0c1424;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:2px 4px"><option value="10000">10 bin $</option><option value="25000" selected>25 bin $</option><option value="50000">50 bin $</option><option value="100000">100 bin $</option><option value="250000">250 bin $</option></select></span></div>
+      <div id="grf-lab-liste"></div>
+    </div>
     <div id="grf-hedef-bilgi" class="grf-gizle"></div>
     <div id="grf-tablo" class="grf-gizle"></div>
   </div>
@@ -8466,6 +8489,7 @@ function grafikSekmeAc() {
   }
   if (!DD_TOP100_YUKLENDI) ddTop100Yukle();
   grfKurulum();
+  grfLabGoster();
   grfBoyutla();
   if (!grfSonCoinlerOku().length) grfSonCoinEkle(GRF.coin); else grfSonCoinCiz();
   grfYukle(true);
@@ -8475,6 +8499,7 @@ function grafikSekmeAc() {
       if (!grfAkisCanliMi()) grfCanliYenile();
       GRF.fundingSayac++;
       if (GRF.fundingSayac % 6 === 0) grfFundingCek(GRF.coin);   // yaklasik dakikada bir
+      if (GRF.lab.duvar && GRF.fundingSayac % 2 === 0) grfLabDuvarCek();
     }, 10000);
   }
   if (!GRF.donguAktif) { GRF.donguAktif = true; requestAnimationFrame(grfDongu); }
@@ -8532,6 +8557,367 @@ function grfKurulum() {
   document.addEventListener("keydown", grfTusa);
   kc.addEventListener("wheel", grfEksenTekerlek, { passive: false, capture: true });
   grfRsiKurulum();
+}
+
+// ==================== GELISMIS GOSTERGELER (LAB) - SADECE YONETICI ====================
+// Tum hesaplar tarayicida yapilir (Binance'ten dogrudan veri); sunucuya (Railway) ek istek yok. Varsayilan: hepsi kapali.
+GRF.lab = { vwap: false, pd: false, ema: false, st: false, bos: false, ob: false, delta: false, islem: false, duvar: false };
+GRF.labV = null; GRF.labChart = null; GRF.labDelta = null; GRF.labCvd = null; GRF.labKilit = false; GRF.labImza = "";
+GRF.labIslemler = []; GRF.labWs = null; GRF.labDuvarlar = []; GRF.labDuvarSayac = 0; GRF.labEsik = 25000; GRF.alici = [];
+
+function grfLabAdminMi() { return (typeof hesapDurumu !== "undefined" && hesapDurumu === "admin"); }
+function grfLabGoster() {
+  var s = document.getElementById("grf-lab-satir");
+  if (!s) return;
+  var a = grfLabAdminMi();
+  s.style.display = a ? "" : "none";
+  if (!a) {
+    for (var k in GRF.lab) GRF.lab[k] = false;
+    grfLabKapat();
+    return;
+  }
+  if (!GRF.labYuklendi) {
+    GRF.labYuklendi = true;
+    try {
+      var kay = JSON.parse(localStorage.getItem("grf_lab") || "{}");
+      for (var ad in GRF.lab) if (kay[ad] === true) GRF.lab[ad] = true;
+    } catch (e) {}
+    var bt = s.querySelectorAll("button[data-lab]");
+    for (var i = 0; i < bt.length; i++) bt[i].classList.toggle("active", !!GRF.lab[bt[i].getAttribute("data-lab")]);
+    grfLabYanEtkiler();
+  }
+}
+function grfLabKapat() {
+  grfLabIslemDurdur();
+  var k = document.getElementById("grf-lab-kutu"); if (k) k.style.display = "none";
+  var t = document.getElementById("grf-lab-islem"); if (t) t.style.display = "none";
+  GRF.labDuvarlar = [];
+  GRF.versiyon++;
+}
+function grfLabAc(ad, el) {
+  if (!grfLabAdminMi() || !(ad in GRF.lab)) return;
+  GRF.lab[ad] = !GRF.lab[ad];
+  if (el) el.classList.toggle("active", GRF.lab[ad]);
+  try { localStorage.setItem("grf_lab", JSON.stringify(GRF.lab)); } catch (e) {}
+  grfLabYanEtkiler();
+}
+function grfLabYanEtkiler() {
+  var k = document.getElementById("grf-lab-kutu");
+  if (k) {
+    k.style.display = GRF.lab.delta ? "block" : "none";
+    if (GRF.lab.delta) grfLabChartKur();
+  }
+  var t = document.getElementById("grf-lab-islem");
+  if (t) t.style.display = GRF.lab.islem ? "block" : "none";
+  if (GRF.lab.islem) grfLabIslemBaslat(); else grfLabIslemDurdur();
+  if (GRF.lab.duvar) grfLabDuvarCek(); else GRF.labDuvarlar = [];
+  var e = document.getElementById("grf-lab-esik"); if (e) e.value = String(GRF.labEsik);
+  grfBoyutla();
+  grfLabGuncelle(true);
+}
+
+// ---- hesaplar ----
+function grfLabGunAnahtar(t) {
+  var utc = t - GRF_TR_FARK;
+  if (GRF.step >= 604800) return Math.floor(utc / (86400 * 365));
+  if (GRF.step >= 86400) return Math.floor(utc / (86400 * 30));
+  return Math.floor(utc / 86400);
+}
+function grfLabEma(m, n) {
+  var out = [], k = 2 / (n + 1), e = null;
+  for (var i = 0; i < m.length; i++) {
+    e = (e === null) ? m[i].close : m[i].close * k + e * (1 - k);
+    out.push(i < n - 1 ? null : e);
+  }
+  return out;
+}
+function grfLabSupertrend(m, n, carpan) {
+  var L = m.length, atr = [], tr, i;
+  var st = new Array(L), yon = new Array(L);
+  var fu = 0, fl = 0, tr0 = 0, yn = 1;
+  for (i = 0; i < L; i++) {
+    tr = i === 0 ? m[i].high - m[i].low : Math.max(m[i].high - m[i].low, Math.abs(m[i].high - m[i - 1].close), Math.abs(m[i].low - m[i - 1].close));
+    if (i < n) { tr0 += tr; atr[i] = i === n - 1 ? tr0 / n : null; }
+    else atr[i] = (atr[i - 1] * (n - 1) + tr) / n;
+    if (atr[i] === null) { st[i] = null; yon[i] = 0; continue; }
+    var hl2 = (m[i].high + m[i].low) / 2, ub = hl2 + carpan * atr[i], lb = hl2 - carpan * atr[i];
+    if (atr[i - 1] === null || atr[i - 1] === undefined) { fu = ub; fl = lb; yn = m[i].close >= hl2 ? 1 : -1; }
+    else {
+      fu = (ub < fu || m[i - 1].close > fu) ? ub : fu;
+      fl = (lb > fl || m[i - 1].close < fl) ? lb : fl;
+      if (yn === 1 && m[i].close < fl) yn = -1;
+      else if (yn === -1 && m[i].close > fu) yn = 1;
+    }
+    st[i] = yn === 1 ? fl : fu; yon[i] = yn;
+  }
+  return { v: st, y: yon };
+}
+function grfLabYapi(m) {
+  // Tepe/dip (5 mum onayli) -> yapi kirilimi (BOS) -> o hareketi baslatan son mum = emir blogu (OB)
+  var L = 5, n = m.length, bos = [], ob = [], sh = null, sl = null, j, p, q, i;
+  for (j = 2 * L; j < n; j++) {
+    p = j - L;
+    var ph = true, pl = true;
+    for (i = p - L; i <= p + L; i++) {
+      if (i === p) continue;
+      if (m[i].high >= m[p].high && !(i < p && m[i].high === m[p].high)) ph = false;
+      if (m[i].low <= m[p].low && !(i < p && m[i].low === m[p].low)) pl = false;
+    }
+    if (ph) sh = { idx: p, v: m[p].high, kirik: false };
+    if (pl) sl = { idx: p, v: m[p].low, kirik: false };
+    if (sh && !sh.kirik && m[j].close > sh.v) {
+      sh.kirik = true;
+      bos.push({ p: sh.idx, k: j, v: sh.v, yon: 1 });
+      q = -1;
+      for (i = sh.idx; i < j; i++) if (q < 0 || m[i].low < m[q].low) q = i;
+      if (q >= 0) ob.push({ idx: q, hi: m[q].high, lo: m[q].low, yon: 1, bitis: null, kir: j });
+    }
+    if (sl && !sl.kirik && m[j].close < sl.v) {
+      sl.kirik = true;
+      bos.push({ p: sl.idx, k: j, v: sl.v, yon: -1 });
+      q = -1;
+      for (i = sl.idx; i < j; i++) if (q < 0 || m[i].high > m[q].high) q = i;
+      if (q >= 0) ob.push({ idx: q, hi: m[q].high, lo: m[q].low, yon: -1, bitis: null, kir: j });
+    }
+  }
+  // emir blogu: sonradan fiyat kapanisla icinden gecerse "kullanildi" sayilir ve cizilmez
+  for (i = 0; i < ob.length; i++) {
+    for (j = ob[i].kir + 1; j < n; j++) {
+      if ((ob[i].yon === 1 && m[j].close < ob[i].lo) || (ob[i].yon === -1 && m[j].close > ob[i].hi)) { ob[i].bitis = j; break; }
+    }
+  }
+  return { bos: bos.slice(-12), ob: ob.filter(function(o) { return o.bitis === null; }).slice(-4) };
+}
+function grfLabGuncelle(zorla) {
+  if (!grfLabAdminMi() || !GRF.chart || !GRF.mumlar.length) return;
+  var m = GRF.mumlar, h = GRF.hacimler, n = m.length, v = {}, i;
+  if (GRF.lab.vwap) {
+    var pv = 0, vs = 0, key = null, out = [], anc = [];
+    for (i = 0; i < n; i++) {
+      var k = grfLabGunAnahtar(m[i].time);
+      var yeni = k !== key;
+      if (yeni) { key = k; pv = 0; vs = 0; }
+      var tp = (m[i].high + m[i].low + m[i].close) / 3;
+      pv += tp * h[i]; vs += h[i];
+      out.push(vs > 0 ? pv / vs : tp); anc.push(yeni);
+    }
+    v.vwap = out; v.vwapYeni = anc;
+  }
+  if (GRF.lab.pd && GRF.step < 86400) {
+    var sonK = grfLabGunAnahtar(m[n - 1].time), oncekiH = null, oncekiL = null, bas = -1;
+    for (i = 0; i < n; i++) {
+      var kk = grfLabGunAnahtar(m[i].time);
+      if (kk === sonK && bas < 0) bas = i;
+      if (kk === sonK - 1) { oncekiH = oncekiH === null ? m[i].high : Math.max(oncekiH, m[i].high); oncekiL = oncekiL === null ? m[i].low : Math.min(oncekiL, m[i].low); }
+    }
+    if (oncekiH !== null && bas >= 0) v.pd = { h: oncekiH, l: oncekiL, bas: bas };
+  }
+  if (GRF.lab.ema) v.ema = grfLabEma(m, 21);
+  if (GRF.lab.st) v.st = grfLabSupertrend(m, 10, 3);
+  if (GRF.lab.bos || GRF.lab.ob) { var y = grfLabYapi(m); v.bos = y.bos; v.ob = y.ob; }
+  GRF.labV = v;
+  if (GRF.lab.delta) grfLabDeltaGuncelle(zorla);
+  GRF.versiyon++;
+}
+
+// ---- tuval cizimi ----
+function grfLabCizgi(ctx, dizi, renk, bas, bit, kalin, kes) {
+  var ts = GRF.chart.timeScale(), acik = false, i, x, y;
+  ctx.strokeStyle = renk; ctx.lineWidth = kalin; ctx.beginPath();
+  for (i = bas; i <= bit; i++) {
+    if (dizi[i] === null || dizi[i] === undefined || (kes && kes[i])) { acik = false; if (dizi[i] === null || dizi[i] === undefined) continue; }
+    x = ts.logicalToCoordinate(i); y = grfY(dizi[i]);
+    if (x === null || y === null) { acik = false; continue; }
+    if (!acik) { ctx.moveTo(x, y); acik = true; } else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+}
+function grfLabCiz(ctx, plotW) {
+  var v = GRF.labV;
+  if (!v || !grfLabAdminMi()) return;
+  var ts = GRF.chart.timeScale(), r = ts.getVisibleLogicalRange();
+  if (!r) return;
+  var n = GRF.mumlar.length, bas = Math.max(0, Math.floor(r.from) - 2), bit = Math.min(n - 1, Math.ceil(r.to) + 2), i, x, y, x2, y2;
+  ctx.lineJoin = "round";
+  if (v.ob) {
+    for (i = 0; i < v.ob.length; i++) {
+      var o = v.ob[i], yu = grfY(o.hi), yd = grfY(o.lo), xo = ts.logicalToCoordinate(o.idx);
+      if (yu === null || yd === null || xo === null) continue;
+      if (xo < 0) xo = 0;
+      ctx.fillStyle = o.yon === 1 ? "rgba(34,197,94,0.18)" : "rgba(239,68,68,0.18)";
+      ctx.fillRect(xo, yu, plotW - xo, yd - yu);
+      ctx.strokeStyle = o.yon === 1 ? "rgba(34,197,94,0.7)" : "rgba(239,68,68,0.7)"; ctx.lineWidth = 1;
+      ctx.strokeRect(xo, yu, plotW - xo, yd - yu);
+      grfEtiket(ctx, o.yon === 1 ? "OB Talep" : "OB Arz", plotW - 6, o.yon === 1 ? yd - 9 : yu + 9, o.yon === 1 ? "#4ade80" : "#f87171", true);
+    }
+  }
+  if (v.vwap) grfLabCizgi(ctx, v.vwap, "#f59e0b", bas, bit, 1.6, v.vwapYeni);
+  if (v.ema) grfLabCizgi(ctx, v.ema, "#22d3ee", bas, bit, 1.3, null);
+  if (v.st) {
+    var dz = [], kp = [], st = v.st;
+    for (i = bas; i <= bit; i++) {
+      if (st.v[i] === null || st.v[i] === undefined) continue;
+      x = ts.logicalToCoordinate(i); y = grfY(st.v[i]);
+      if (x === null || y === null) continue;
+      if (i > bas && st.y[i - 1] === st.y[i] && st.v[i - 1] !== null) {
+        x2 = ts.logicalToCoordinate(i - 1); y2 = grfY(st.v[i - 1]);
+        if (x2 !== null && y2 !== null) {
+          ctx.strokeStyle = st.y[i] === 1 ? "#22c55e" : "#ef4444"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x, y); ctx.stroke();
+        }
+      }
+    }
+  }
+  if (v.pd) {
+    var xs = ts.logicalToCoordinate(v.pd.bas); if (xs === null || xs < 0) xs = 0;
+    var yh = grfY(v.pd.h), yl = grfY(v.pd.l);
+    ctx.lineWidth = 1; ctx.setLineDash([5, 4]);
+    if (yh !== null) { ctx.strokeStyle = "#f87171"; ctx.beginPath(); ctx.moveTo(xs, yh); ctx.lineTo(plotW, yh); ctx.stroke(); grfEtiket(ctx, "PDH " + fiyatEtiketFormatla(v.pd.h), plotW - 4, yh - 8, "#f87171", true); }
+    if (yl !== null) { ctx.strokeStyle = "#4ade80"; ctx.beginPath(); ctx.moveTo(xs, yl); ctx.lineTo(plotW, yl); ctx.stroke(); grfEtiket(ctx, "PDL " + fiyatEtiketFormatla(v.pd.l), plotW - 4, yl + 8, "#4ade80", true); }
+    ctx.setLineDash([]);
+  }
+  if (GRF.lab.bos && v.bos) {
+    for (i = 0; i < v.bos.length; i++) {
+      var b = v.bos[i];
+      if (b.k < bas || b.p > bit) continue;
+      x = ts.logicalToCoordinate(b.p); x2 = ts.logicalToCoordinate(b.k); y = grfY(b.v);
+      if (x === null || x2 === null || y === null) continue;
+      ctx.strokeStyle = b.yon === 1 ? "rgba(74,222,128,0.85)" : "rgba(248,113,113,0.85)"; ctx.lineWidth = 1; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x2, y); ctx.stroke(); ctx.setLineDash([]);
+      grfEtiket(ctx, "BOS", (x + x2) / 2 - 12, b.yon === 1 ? y - 8 : y + 8, b.yon === 1 ? "#4ade80" : "#f87171", false);
+    }
+  }
+  if (GRF.lab.duvar && GRF.labDuvarlar.length) {
+    for (i = 0; i < GRF.labDuvarlar.length; i++) {
+      var d = GRF.labDuvarlar[i]; y = grfY(d.p);
+      if (y === null) continue;
+      ctx.strokeStyle = d.alis ? "rgba(74,222,128,0.8)" : "rgba(248,113,113,0.8)"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(plotW - 90, y); ctx.lineTo(plotW, y); ctx.stroke();
+      grfEtiket(ctx, (d.alis ? "Alış " : "Satış ") + (d.usd >= 1e6 ? (d.usd / 1e6).toFixed(2) + "M$" : Math.round(d.usd / 1e3) + "K$"), plotW - 94, y, d.alis ? "#4ade80" : "#f87171", true);
+    }
+  }
+}
+
+// ---- Delta / CVD paneli ----
+function grfLabChartKur() {
+  if (GRF.labChart) return;
+  var rk = document.getElementById("grf-lab-chart");
+  if (!rk) return;
+  GRF.labChart = LightweightCharts.createChart(rk, {
+    layout: { background: { color: "#0a0f1e" }, textColor: "#94a3b8" },
+    grid: { vertLines: { visible: false }, horzLines: { visible: false } },
+    timeScale: { timeVisible: true, borderColor: "#1e293b", rightOffset: 22 },
+    rightPriceScale: { borderColor: "#1e293b", minimumWidth: 84, scaleMargins: { top: 0.58, bottom: 0.02 } },
+    crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+    width: rk.clientWidth || 300, height: rk.clientHeight || 150
+  });
+  GRF.labDelta = GRF.labChart.addHistogramSeries({ priceLineVisible: false, lastValueVisible: false, priceFormat: { type: "volume" } });
+  GRF.labCvd = GRF.labChart.addLineSeries({ color: "#60a5fa", lineWidth: 2, priceScaleId: "cvd", priceLineVisible: false, lastValueVisible: false, priceFormat: { type: "volume" } });
+  GRF.labChart.priceScale("cvd").applyOptions({ scaleMargins: { top: 0.05, bottom: 0.5 } });
+  GRF.chart.timeScale().subscribeVisibleLogicalRangeChange(function(r) {
+    if (!r || GRF.labKilit || !GRF.labChart || !GRF.lab.delta) return;
+    GRF.labKilit = true;
+    try { GRF.labChart.timeScale().setVisibleLogicalRange(r); } catch (e) {}
+    GRF.labKilit = false;
+  });
+  GRF.labChart.timeScale().subscribeVisibleLogicalRangeChange(function(r) {
+    if (!r || GRF.labKilit || !GRF.lab.delta) return;
+    GRF.labKilit = true;
+    try { GRF.chart.timeScale().setVisibleLogicalRange(r); } catch (e) {}
+    GRF.labKilit = false;
+  });
+  if (window.ResizeObserver) new ResizeObserver(function() { grfLabBoyutla(); }).observe(document.getElementById("grf-lab-kutu"));
+}
+function grfLabBoyutla() {
+  var rk = document.getElementById("grf-lab-kutu");
+  if (GRF.labChart && rk && rk.clientWidth > 0 && rk.clientHeight > 0) GRF.labChart.applyOptions({ width: rk.clientWidth, height: rk.clientHeight });
+}
+function grfLabDeltaGuncelle(zorla) {
+  if (!GRF.labChart || !GRF.alici.length) return;
+  var m = GRF.mumlar, h = GRF.hacimler, n = m.length, imza = GRF.coin + "|" + GRF.zaman + "|" + n + "|" + m[0].time;
+  var bar = function(i) { return { time: m[i].time, value: 2 * (GRF.alici[i] || 0) - h[i], color: (2 * (GRF.alici[i] || 0) - h[i]) >= 0 ? "rgba(74,222,128,0.7)" : "rgba(248,113,113,0.7)" }; };
+  if (zorla || imza !== GRF.labImza) {
+    var d = [], c = [], cvd = 0, i;
+    for (i = 0; i < n; i++) { var b = bar(i); cvd += b.value; d.push(b); c.push({ time: m[i].time, value: cvd }); }
+    GRF.labDelta.setData(d); GRF.labCvd.setData(c);
+    GRF.labCvdSon = cvd; GRF.labImza = imza;
+    var r = GRF.chart.timeScale().getVisibleLogicalRange();
+    if (r) { GRF.labKilit = true; try { GRF.labChart.timeScale().setVisibleLogicalRange(r); } catch (e) {} GRF.labKilit = false; }
+  } else {
+    // sadece son mum degisti: CVD'yi bir onceki mumun degerinden yeniden kur
+    var toplam = 0, i2;
+    for (i2 = 0; i2 < n - 1; i2++) toplam += 2 * (GRF.alici[i2] || 0) - h[i2];
+    var sb = bar(n - 1);
+    GRF.labDelta.update(sb); GRF.labCvd.update({ time: m[n - 1].time, value: toplam + sb.value });
+  }
+  var yz = document.getElementById("grf-lab-yazi");
+  if (yz) yz.textContent = "Delta (alıcı − satıcı hacmi) · CVD (yüklü mumlardan itibaren birikimli)";
+}
+
+// ---- Canli buyuk islemler ----
+function grfLabIslemDurdur() {
+  if (GRF.labWs) { try { GRF.labWs.onclose = null; GRF.labWs.close(); } catch (e) {} GRF.labWs = null; }
+}
+function grfLabIslemBaslat() {
+  grfLabIslemDurdur();
+  GRF.labIslemler = []; grfLabIslemYaz();
+  if (!GRF.lab.islem || typeof WebSocket === "undefined" || !grfLabAdminMi()) return;
+  var coin = GRF.coin, ws;
+  try { ws = new WebSocket("wss://fstream.binance.com/market/stream?streams=" + coin.toLowerCase() + "@aggTrade"); } catch (e) { return; }
+  GRF.labWs = ws;
+  ws.onmessage = function(ev) {
+    if (aktifSekme !== "grafik" || coin !== GRF.coin) return;
+    var d; try { d = JSON.parse(ev.data); } catch (e) { return; }
+    var t = d && (d.data || d); if (!t || !t.p) return;
+    var usd = parseFloat(t.p) * parseFloat(t.q);
+    if (!(usd >= GRF.labEsik)) return;
+    GRF.labIslemler.unshift({ z: t.T, p: parseFloat(t.p), usd: usd, alis: !t.m });   // m=true: alici yapici -> satis agresif
+    if (GRF.labIslemler.length > 60) GRF.labIslemler.length = 60;
+    grfLabIslemYazBekle();
+  };
+  ws.onclose = function() { if (GRF.labWs === ws && GRF.lab.islem && aktifSekme === "grafik") setTimeout(function() { if (GRF.labWs === ws) grfLabIslemBaslat(); }, 3000); };
+}
+function grfLabIslemYazBekle() {
+  if (GRF.labYazZ) return;
+  GRF.labYazZ = setTimeout(function() { GRF.labYazZ = 0; grfLabIslemYaz(); }, 400);
+}
+function grfLabEsikDegis(deger) {
+  var e = parseFloat(deger);
+  if (e > 0) { GRF.labEsik = e; grfLabIslemBaslat(); }
+}
+function grfLabIslemYaz() {
+  var el = document.getElementById("grf-lab-liste");
+  if (!el) return;
+  var l = GRF.labIslemler, simdi = Date.now(), a5 = 0, s5 = 0, i, h = "";
+  for (i = 0; i < l.length; i++) if (simdi - l[i].z <= 300000) { if (l[i].alis) a5 += l[i].usd; else s5 += l[i].usd; }
+  var fm = function(x) { return x >= 1e6 ? (x / 1e6).toFixed(2) + "M" : Math.round(x / 1e3) + "K"; };
+  h += '<div style="font-size:12px;color:#94a3b8;margin-bottom:6px">Son 5 dk (eşik üstü): <b style="color:#4ade80">Alış ' + fm(a5) + '$</b> · <b style="color:#f87171">Satış ' + fm(s5) + '$</b></div>';
+  for (i = 0; i < Math.min(l.length, 25); i++) {
+    var t = new Date(l[i].z + 3 * 3600000);
+    var sa = ("0" + t.getUTCHours()).slice(-2) + ":" + ("0" + t.getUTCMinutes()).slice(-2) + ":" + ("0" + t.getUTCSeconds()).slice(-2);
+    h += '<div style="display:flex;justify-content:space-between;font-size:12px;padding:2px 0;color:' + (l[i].alis ? "#4ade80" : "#f87171") + '"><span style="color:#64748b">' + sa + '</span><span>' + (l[i].alis ? "▲ Alış" : "▼ Satış") + '</span><span>' + htmlKacis(fiyatEtiketFormatla(l[i].p)) + '</span><b>' + fm(l[i].usd) + '$</b></div>';
+  }
+  if (!l.length) h += '<div style="font-size:12px;color:#64748b">Eşiği geçen işlem bekleniyor (sadece bu sayfa açıkken kaydedilir)...</div>';
+  el.innerHTML = h;
+}
+
+// ---- Emir duvarlari (anlik emir defteri) ----
+function grfLabDuvarCek() {
+  if (!GRF.lab.duvar || !grfLabAdminMi()) return;
+  var coin = GRF.coin, xhr = new XMLHttpRequest();
+  xhr.open("GET", "https://fapi.binance.com/fapi/v1/depth?symbol=" + coin + "&limit=1000", true);
+  xhr.onload = function() {
+    if (coin !== GRF.coin || xhr.status !== 200 || !GRF.lab.duvar) return;
+    var d; try { d = JSON.parse(xhr.responseText); } catch (e) { return; }
+    var en = function(liste, alis) {
+      var a = (liste || []).map(function(x) { return { p: parseFloat(x[0]), usd: parseFloat(x[0]) * parseFloat(x[1]), alis: alis }; });
+      a.sort(function(x, y) { return y.usd - x.usd; });
+      return a.slice(0, 3);
+    };
+    GRF.labDuvarlar = en(d.bids, true).concat(en(d.asks, false));
+    GRF.versiyon++;
+  };
+  xhr.send();
 }
 
 // ---------- Tam ekran + RSI paneli ----------
@@ -8861,6 +9247,7 @@ function grfBoyutla() {
     var rk = document.getElementById("grf-rsi-kutu");
     if (rk.clientWidth > 0 && rk.clientHeight > 0) GRF.rsiChart.applyOptions({ width: rk.clientWidth, height: rk.clientHeight });
   }
+  try { grfLabBoyutla(); } catch (e) {}
   GRF.versiyon++;
 }
 
@@ -8890,6 +9277,7 @@ function grfYukle(coinDegisti) {
       return { time: Math.floor(m[0] / 1000) + GRF_TR_FARK, open: parseFloat(m[1]), high: parseFloat(m[2]), low: parseFloat(m[3]), close: parseFloat(m[4]) };
     });
     GRF.hacimler = ham.map(function(m) { return parseFloat(m[5]); });
+    GRF.alici = ham.map(function(m) { return parseFloat(m[9]) || 0; });
     GRF.t0 = GRF.mumlar[0].time;
     GRF.step = GRF_ADIM[zaman];
     var son = GRF.mumlar[GRF.mumlar.length - 1].close;
@@ -8912,6 +9300,7 @@ function grfYukle(coinDegisti) {
     grfRsiGuncelle();
     GRF.versiyon++;
     grfAkisBaslat();
+    try { grfLabGuncelle(true); if (coinDegisti) { GRF.labDuvarlar = []; if (GRF.lab.islem) grfLabIslemBaslat(); if (GRF.lab.duvar) grfLabDuvarCek(); } } catch (e) {}
   };
   xhr.onerror = function() {
     if (id !== GRF.istek) return;
@@ -8933,23 +9322,26 @@ function grfCanliYenile() {
     for (var i = 0; i < ham.length; i++) {
       var m = ham[i];
       var mum = { time: Math.floor(m[0] / 1000) + GRF_TR_FARK, open: parseFloat(m[1]), high: parseFloat(m[2]), low: parseFloat(m[3]), close: parseFloat(m[4]) };
-      grfMumUygula(mum, parseFloat(m[5]));
+      grfMumUygula(mum, parseFloat(m[5]), parseFloat(m[9]));
     }
     grfTabloCiz();
     grfBilgiYaz();
     if (GRF.tam) grfRsiGuncelle();
+    try { grfLabGuncelle(false); } catch (e) {}
     GRF.versiyon++;
   };
   xhr.send();
 }
 
 // Tek bir (guncel) mumu grafige isler. true: uygulandi
-function grfMumUygula(mum, vol) {
+function grfMumUygula(mum, vol, alici) {
   var sonMum = GRF.mumlar[GRF.mumlar.length - 1];
+  var al = (alici === undefined || isNaN(alici)) ? null : alici;
   if (mum.time === sonMum.time) {
     GRF.mumlar[GRF.mumlar.length - 1] = mum; GRF.hacimler[GRF.hacimler.length - 1] = vol;
+    if (al !== null) GRF.alici[GRF.alici.length - 1] = al;
   } else if (mum.time > sonMum.time) {
-    GRF.mumlar.push(mum); GRF.hacimler.push(vol);
+    GRF.mumlar.push(mum); GRF.hacimler.push(vol); GRF.alici.push(al === null ? 0 : al);
   } else { return false; }
   GRF.seri.update(mum);
   if (GRF.hacimSeri) GRF.hacimSeri.update({ time: mum.time, value: vol, color: mum.close >= mum.open ? "rgba(74,222,128,0.35)" : "rgba(248,113,113,0.35)" });
@@ -9002,7 +9394,7 @@ function grfAkisBaglan(a) {
     a.sonMesaj = Date.now(); a.hata = 0;
     if (a.coin !== GRF.coin || a.zaman !== GRF.zaman || !GRF.mumlar.length) return;
     var mum = { time: Math.floor(k.t / 1000) + GRF_TR_FARK, open: parseFloat(k.o), high: parseFloat(k.h), low: parseFloat(k.l), close: parseFloat(k.c) };
-    if (mum.time && grfMumUygula(mum, parseFloat(k.v))) grfAkisCizBekle();
+    if (mum.time && grfMumUygula(mum, parseFloat(k.v), parseFloat(k.V))) grfAkisCizBekle();
   };
   ws.onerror = function() {};
   ws.onclose = function() {
@@ -9030,6 +9422,7 @@ function grfAkisCizBekle() {
     if (aktifSekme !== "grafik") return;
     GRF.akisSayac = (GRF.akisSayac || 0) + 1;
     if (GRF.akisSayac % 4 === 0) grfTabloCiz();
+    try { grfLabGuncelle(false); } catch (e) {}
     grfBilgiYaz();
     if (GRF.tam) grfRsiGuncelle();
     GRF.versiyon++;
@@ -10059,6 +10452,7 @@ function grfCiz() {
 
   // TradeSinyalPro (bulut) ve TradeSinyalPro V2 (ortalamalar)
   grfIndCiz(ctx, plotW);
+  try { grfLabCiz(ctx, plotW); } catch (e) {}
   grfSmaBilgiGuncelle();
 
   // Hedef kutusu
