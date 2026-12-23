@@ -793,7 +793,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
       <button class="bot-btn" onclick="grfGeriAl()">↶ Geri al</button>
       <button class="bot-btn" onclick="grfTemizle()">Tümünü temizle</button>
     </div>
-    <div id="grf-arac-ipucu" class="grf-gizle" style="font-size:11.5px;color:#64748b;margin-bottom:6px">İmleç: sol tuşla tutup kaydırın, tekerlekle yakınlaştırın (fiyat rakamlarının üstünde tekerlek: dikey yakınlaştırma). Bir çizime tıklarsanız seçilir (silebilirsiniz); çizgiyi tutup sürükleyerek taşıyabilir, uçlardaki noktalardan uzatabilirsiniz.</div>
+    <div id="grf-arac-ipucu" class="grf-gizle" style="display:none !important;font-size:11.5px;color:#64748b;margin-bottom:6px">İmleç: sol tuşla tutup kaydırın, tekerlekle yakınlaştırın (fiyat rakamlarının üstünde tekerlek: dikey yakınlaştırma). Bir çizime tıklarsanız seçilir (silebilirsiniz); çizgiyi tutup sürükleyerek taşıyabilir, uçlardaki noktalardan uzatabilirsiniz.</div>
     <div id="grf-alan">
     <div id="grf-kutu" style="position:relative;width:100%;height:460px;border-radius:10px;overflow:hidden;background:#0a0f1e">
       <div id="grf-chart" style="position:absolute;left:0;top:0;right:0;bottom:0"></div>
@@ -10120,7 +10120,6 @@ function grfAracSec(a, el) {
     firca: "Fırça: basılı tutup serbestçe çizin, bırakınca biter. Seçip taşıyabilir veya silebilirsiniz.",
     olcum: "Ölçüm: sürükleyin, fiyat farkı, yüzde ve süre görünür."
   };
-  if (ip) ip.textContent = ipucu[a];
   GRF.versiyon++;
 }
 
