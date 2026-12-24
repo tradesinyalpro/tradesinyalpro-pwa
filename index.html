@@ -4623,11 +4623,18 @@ function golgeCiz() {
   var v = GOLGE.veri;
   if (!v) return;
   var t = v.toplam, odalar = v.odalar;
-  var html = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">';
+  var ta = v.toplam_atr;
+  var html = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">';
   html += '<div style="background:#0f2a1a;border:1px solid #14532d;border-radius:12px;padding:10px">' +
     '<div style="font-size:11px;color:#86efac">Yeni yapı (toplam)</div>' +
     '<div style="font-size:20px;font-weight:700;color:' + (t.pnl >= 0 ? '#22c55e' : '#ef4444') + '">' + golgeUsdt(t.pnl) + '</div>' +
     '<div style="font-size:11px;color:#94a3b8;margin-top:2px">Hedef ' + t.tp + ' · Stop ' + t.stop + ' (' + golgeStopYuzde(t.tp, t.stop) + ') · Açık ' + t.aktif + '</div></div>';
+  if (ta && (ta.tp + ta.stop + ta.aktif) > 0) {
+    html += '<div style="background:#0f1f2e;border:1px solid #1e4a6b;border-radius:12px;padding:10px">' +
+      '<div style="font-size:11px;color:#7dd3fc">Yeni yapı + ATR stop (toplam)</div>' +
+      '<div style="font-size:20px;font-weight:700;color:' + (ta.pnl >= 0 ? '#22c55e' : '#ef4444') + '">' + golgeUsdt(ta.pnl) + '</div>' +
+      '<div style="font-size:11px;color:#94a3b8;margin-top:2px">Hedef ' + ta.tp + ' · Stop ' + ta.stop + ' (' + golgeStopYuzde(ta.tp, ta.stop) + ') · Açık ' + ta.aktif + '</div></div>';
+  }
   html += '<div style="background:#111827;border:1px solid #1e293b;border-radius:12px;padding:10px">' +
     '<div style="font-size:11px;color:#94a3b8">Mevcut yapı (aynı dönem)</div>' +
     '<div style="font-size:20px;font-weight:700;color:#e2e8f0">' + t.ana_tp + ' / ' + t.ana_stop + '</div>' +
@@ -4696,7 +4703,7 @@ function golgeKart(s, odaAd) {
       '<span>Giriş: ' + tlFiyat(s.giris) + '</span>' +
       (s.asama >= 1 ? '<span>Maliyet: ' + tlFiyat(s.maliyet) + '</span>' : '<span style="color:#64748b">E1: ' + tlFiyat(s.e1) + '</span>') +
       '<span>Hedef: ' + tlFiyat(s.hedef) + '</span>' +
-      '<span>Stop: ' + tlFiyat(s.stop) + '</span>' +
+      '<span>Stop: ' + tlFiyat(s.stop) + (s.giris ? ' (%' + (Math.abs(s.stop - s.giris) / s.giris * 100).toFixed(1) + ')' : '') + '</span>' +
     '</div>' +
     '<div style="font-size:11px;color:#64748b;margin-top:6px">Mevcut yapıda: ' + ana + (s.ana_asama ? ' (E' + s.ana_asama + ')' : '') + '</div>' +
   '</div>';
