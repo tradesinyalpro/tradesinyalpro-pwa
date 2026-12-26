@@ -6140,8 +6140,9 @@ function gecmisKartHtml(s, bot) {
       kapanisPnlHtml = '<span class="badge" style="background:' + kapanisBg + ';color:' + kapanisRenk + ';border:1px solid ' + kapanisBorder + ';text-align:center;display:inline-flex;align-items:center;justify-content:center;line-height:1">' +
         (kapanisPozitif ? "+" : "") + "%" + kapanisPnlYuzde.toFixed(1) + '</span>';
     }
-    var eklemeHtml = s.asama > 0
-      ? '<span style="font-size:10px;color:#60a5fa;margin-left:8px">(Ekleme oldu &middot; Kademe ' + s.asama + '/3)</span>'
+    var eklemeKademe = Math.max(parseInt(s.asama, 10) || 0, parseInt(s.maks_asama, 10) || 0);
+    var eklemeHtml = eklemeKademe > 0
+      ? '<span style="font-size:10px;color:#60a5fa;margin-left:8px">(Kademe ' + eklemeKademe + ' tetiklendi)</span>'
       : "";
 
     var kart = '<div class="signal-card ' + sonuc + '">';
