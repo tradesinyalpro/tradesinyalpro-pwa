@@ -681,6 +681,20 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
 #grafik .grf-eski{display:none!important}
 #grf-ust-satir{flex-wrap:wrap;row-gap:6px}
 .grf-mb{padding:5px 10px!important;font-size:12.5px!important;white-space:nowrap}
+@media (max-width:700px){
+#grafik.grf-tam{padding:3px 5px!important}
+#grafik.grf-tam #grf-ust-satir{gap:4px!important;row-gap:3px!important;margin-bottom:3px!important}
+#grafik.grf-tam #grf-x-btn{padding:2px 9px!important;font-size:13px!important}
+#grafik.grf-tam #grf-secili-coin{font-size:13px!important}
+#grafik.grf-tam #grf-mini-arama{padding:3px 8px!important;font-size:12px!important}
+#grafik.grf-tam #grf-bilgi{font-size:10.5px!important}
+#grafik.grf-tam #grf-bilgi b{font-size:12.5px!important}
+#grafik.grf-tam .grf-mb{padding:3px 7px!important;font-size:11px!important}
+#grafik.grf-tam #grf-ust-satir button[onclick^="grfBorsaMenuToggle"]{padding:3px 7px!important;font-size:11px!important}
+#grafik.grf-tam #grf-tam-btn{padding:2px 8px!important;font-size:11px!important}
+#grafik.grf-tam #grf-son-coinler{margin-bottom:3px!important;gap:4px!important}
+#grafik.grf-tam #grf-son-coinler button{padding:2px 8px!important;font-size:11px!important}
+}
 #grf-menu-panel{display:none;position:fixed;z-index:100001;min-width:210px;max-width:92vw;overflow-y:auto;background:#111827;border:1px solid #334155;border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.6);padding:4px}
 .grf-ms{display:flex;align-items:center;gap:8px;padding:9px 12px;font-size:13px;color:#e2e8f0;cursor:pointer;border-radius:6px;white-space:nowrap}
 .grf-ms:hover{background:#1e293b}
@@ -8584,7 +8598,7 @@ function grfKurulum() {
   if (GRF.chart) return;
   var kutu = document.getElementById("grf-chart");
   GRF.chart = LightweightCharts.createChart(kutu, {
-    layout: { background: { color: "#0a0f1e" }, textColor: "#94a3b8" },
+    layout: { background: { color: "#0a0f1e" }, textColor: "#94a3b8", fontSize: window.innerWidth <= 700 ? 10 : 12 },
     grid: { vertLines: { visible: false }, horzLines: { color: "#111a2e" } },
     timeScale: { timeVisible: true, borderColor: "#1e293b", rightOffset: 22 },
     rightPriceScale: { borderColor: "#1e293b" },
@@ -8875,7 +8889,7 @@ function grfLabChartKur() {
     layout: { background: { color: "#0a0f1e" }, textColor: "#94a3b8" },
     grid: { vertLines: { visible: false }, horzLines: { visible: false } },
     timeScale: { timeVisible: true, borderColor: "#1e293b", rightOffset: 22 },
-    rightPriceScale: { borderColor: "#1e293b", minimumWidth: 84, scaleMargins: { top: 0.58, bottom: 0.02 } },
+    rightPriceScale: { borderColor: "#1e293b", minimumWidth: (window.innerWidth <= 700 ? 66 : 84), scaleMargins: { top: 0.58, bottom: 0.02 } },
     crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
     width: rk.clientWidth || 300, height: rk.clientHeight || 150
   });
@@ -9205,15 +9219,15 @@ function grfRsiKurulum() {
   var rk = document.getElementById("grf-rsi-chart");
   try { var kh = parseInt(localStorage.getItem("grf_rsi_h"), 10); if (kh >= 60 && kh <= 900) GRF.rsiH = kh; } catch (e) {}
   GRF.rsiChart = LightweightCharts.createChart(rk, {
-    layout: { background: { color: "#0a0f1e" }, textColor: "#94a3b8" },
+    layout: { background: { color: "#0a0f1e" }, textColor: "#94a3b8", fontSize: window.innerWidth <= 700 ? 10 : 12 },
     grid: { vertLines: { visible: false }, horzLines: { visible: false } },
     timeScale: { timeVisible: true, borderColor: "#1e293b", rightOffset: 22 },
-    rightPriceScale: { borderColor: "#1e293b", minimumWidth: 84, scaleMargins: { top: 0.1, bottom: 0.1 } },
+    rightPriceScale: { borderColor: "#1e293b", minimumWidth: (window.innerWidth <= 700 ? 66 : 84), scaleMargins: { top: 0.1, bottom: 0.1 } },
     crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
     handleScroll: true, handleScale: true,
     width: rk.clientWidth || 300, height: rk.clientHeight || 150
   });
-  GRF.chart.applyOptions({ rightPriceScale: { minimumWidth: 84 } });
+  GRF.chart.applyOptions({ rightPriceScale: { minimumWidth: (window.innerWidth <= 700 ? 66 : 84) } });
   GRF.rsiSeri = GRF.rsiChart.addLineSeries({
     color: "#a78bfa", lineWidth: 2, priceLineVisible: false, lastValueVisible: true,
     autoscaleInfoProvider: function() { return { priceRange: { minValue: 0, maxValue: 100 } }; }
