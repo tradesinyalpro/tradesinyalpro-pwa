@@ -698,6 +698,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
 #grf-cb-kat{height:18px;flex:none;text-align:center;color:#64748b;font-size:11px;line-height:18px;cursor:pointer;border-top:1px solid #1e293b}
 #grf-chart > div[style*="left: 8px"][style*="top: 6px"]{left:56px!important}
 #grf-rsi-kutu{display:none;position:relative;flex:none;overflow:hidden;background:#0a0f1e}
+#grafik.grf-rsi-acik #grf-rsi-kutu{display:block}
 </style>
 <div id="seviye" style="display:none;padding:8px 12px">
   <div id="sv-oran" style="margin-bottom:10px"></div>
@@ -787,6 +788,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
       <button class="bot-btn" data-arac="dikdortgen" onclick="grfAracSec('dikdortgen',this)">▭ Dikdörtgen</button>
       <button class="bot-btn" data-arac="fib" onclick="grfAracSec('fib',this)">🌀 Fibonacci</button>
       <button class="bot-btn" data-arac="fibtrend" onclick="grfAracSec('fibtrend',this)">🌀 Trend Fib.</button>
+      <button class="bot-btn" data-arac="rsitrend" onclick="grfAracSec('rsitrend',this)">📈 RSI Trend</button>
       <button class="bot-btn" data-arac="firca" onclick="grfAracSec('firca',this)">🖌 Fırça</button>
       <button class="bot-btn" data-arac="olcum" onclick="grfAracSec('olcum',this)">📏 Ölçüm</button>
       <button class="bot-btn" id="grf-sil-btn" style="display:none;color:#f87171;border-color:#7f1d1d" onclick="grfSeciliSil()">🗑 Seçili çizimi sil</button>
@@ -811,6 +813,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
       <div id="grf-rsi-chart" style="position:absolute;left:0;top:0;right:0;bottom:0"></div>
       <canvas id="grf-rsi-canvas" style="position:absolute;left:0;top:0;pointer-events:none;z-index:4"></canvas>
       <div id="grf-rsi-yazi" style="position:absolute;left:8px;top:4px;z-index:5;font-size:11.5px;color:#a78bfa;pointer-events:none">RSI 14</div>
+      <div id="grf-rsi-yakala" style="position:absolute;left:0;top:0;width:0;height:0;z-index:6;pointer-events:none;touch-action:none"></div>
     </div>
     </div>
     <div id="grf-lab-kutu" style="display:none;position:relative;flex:none;height:150px;overflow:hidden;background:#0a0f1e;margin-top:4px">
@@ -8627,6 +8630,7 @@ function grfKurulum() {
 // Tum hesaplar tarayicida yapilir (Binance'ten dogrudan veri); sunucuya (Railway) ek istek yok. Varsayilan: hepsi kapali.
 GRF.lab = { vwap: false, pd: false, ema: false, st: false, bos: false, ob: false, delta: false, islem: false, duvar: false };
 GRF.labV = null; GRF.labChart = null; GRF.labDelta = null; GRF.labCvd = null; GRF.labKilit = false; GRF.labImza = "";
+GRF.rsiAcik = true; GRF.rsiCizimler = []; GRF.rsiSecili = -1; GRF.rsiGecici = null; GRF.rsiCizSur = false; GRF.rsiTut = null; GRF.ayarRsi = false;
 GRF.labIslemler = []; GRF.labWs = null; GRF.labDuvarlar = []; GRF.labDuvarSayac = 0; GRF.labEsik = 25000; GRF.alici = [];
 
 function grfLabAdminMi() { return (typeof hesapDurumu !== "undefined" && hesapDurumu === "admin"); }
@@ -8993,6 +8997,7 @@ function grfCbIkon(ad) {
     yatay: '<path d="M2.5 10h15"/><circle cx="10" cy="10" r="1.7" fill="currentColor"/>',
     dikdortgen: '<rect x="3.5" y="5.5" width="13" height="9" rx="1"/>',
     fib: '<path d="M3 4h14M3 8h14M3 12h14M3 16h14"/><path d="M5 16L15 4" stroke-dasharray="2 2"/>',
+    rsitrend: '<path d="M2.5 14l3-4 3 2.5 3-6 3 3 2.5-4"/><path d="M2.5 17.5h15" stroke-dasharray="2 2"/>',
     fibtrend: '<path d="M2.5 16.5L7 6l3 6.5"/><path d="M10 12.5h7.5M10 9h7.5M10 5.5h7.5M10 2.5h7.5" stroke-dasharray="2 2"/>',
     firca: '<path d="M3 16c2-1 2.5-3 4-3.5 1.5-.5 3 .8 2.5 2.4C8.8 17 5 17.5 3 16z" fill="currentColor"/><path d="M9.5 12.5l7-8.5 1 1-7.5 8z"/>',
     kilit: '<rect x="4.5" y="9" width="11" height="8" rx="1.5"/><path d="M7 9V6.5a3 3 0 016 0V9"/>',
@@ -9012,7 +9017,7 @@ function grfCbKur() {
   if (!cb) return;
   GRF_CB.kuruldu = true;
   try { GRF.miknatis = localStorage.getItem("grf_mik") === "1"; } catch (e) {}
-  var araclar = [["sec", "İmleç"], ["trend", "Trend çizgisi"], ["kanal", "Kanal"], ["yatay", "Yatay çizgi"], ["dikdortgen", "Dikdörtgen"], ["fib", "Fibonacci"], ["fibtrend", "Trend temelli Fibonacci"], ["firca", "Fırça (serbest çizim)"], ["olcum", "Ölçüm"]];
+  var araclar = [["sec", "İmleç"], ["trend", "Trend çizgisi"], ["kanal", "Kanal"], ["yatay", "Yatay çizgi"], ["dikdortgen", "Dikdörtgen"], ["fib", "Fibonacci"], ["fibtrend", "Trend temelli Fibonacci"], ["rsitrend", "RSI panelinde trend çizgisi"], ["firca", "Fırça (serbest çizim)"], ["olcum", "Ölçüm"]];
   var h = "", i;
   for (i = 0; i < araclar.length; i++) h += '<button type="button" class="grf-cb-b" data-cb="' + araclar[i][0] + '" title="' + araclar[i][1] + '" onclick="grfCbArac(\'' + araclar[i][0] + '\')">' + grfCbIkon(araclar[i][0]) + '</button>';
   h += '<div class="grf-cb-ayrac"></div>';
@@ -9020,7 +9025,7 @@ function grfCbKur() {
   h += '<button type="button" class="grf-cb-b" id="grf-cb-kilit" title="Seçili çizimi kilitle / kilidini aç (kilitli çizim taşınmaz ve silinmez)" onclick="grfKilitDegistir()">' + grfCbIkon("kilit") + '</button>';
   h += '<button type="button" class="grf-cb-b" title="Geri al" onclick="grfEskiBtn(\'#grf-arac-alani button[onclick*=grfGeriAl]\').click()">' + grfCbIkon("geri") + '</button>';
   h += '<button type="button" class="grf-cb-b" title="Çizimlere sığdır" onclick="grfEskiBtn(\'#grf-arac-alani button[onclick*=grfCizimeSigdir]\').click()">' + grfCbIkon("sigdir") + '</button>';
-  h += '<button type="button" class="grf-cb-b" id="grf-cb-ayar" title="Seçili çizimin ayarları (renk, kalınlık, tür)" style="display:none" onclick="if(GRF.secili>=0)grfAyarAc(GRF.secili)">' + grfCbIkon("ayar") + '</button>';
+  h += '<button type="button" class="grf-cb-b" id="grf-cb-ayar" title="Seçili çizimin ayarları (renk, kalınlık, tür)" style="display:none" onclick="grfAyarAcSecili()">' + grfCbIkon("ayar") + '</button>';
   h += '<button type="button" class="grf-cb-b" id="grf-cb-sil" title="Seçili çizimi sil" style="display:none;color:#f87171" onclick="grfSeciliSil()">' + grfCbIkon("sil") + '</button>';
   h += '<button type="button" class="grf-cb-b" title="Tüm çizimleri temizle" onclick="grfEskiBtn(\'#grf-arac-alani button[onclick*=grfTemizle]\').click()">' + grfCbIkon("temizle") + '</button>';
   document.getElementById("grf-cb-liste").innerHTML = h;
@@ -9106,7 +9111,7 @@ function grfCbYenile() {
     kl.style.opacity = sc ? "1" : "0.4";
   }
   var ay = document.getElementById("grf-cb-ayar");
-  if (ay) { var scA = GRF.secili >= 0 ? GRF.cizimler[GRF.secili] : null; ay.style.display = (scA && GRF_STIL_VARSAYILAN[scA.tip]) ? "" : "none"; }
+  if (ay) { var scA = GRF.secili >= 0 ? GRF.cizimler[GRF.secili] : (GRF.rsiSecili >= 0 ? GRF.rsiCizimler[GRF.rsiSecili] : null); ay.style.display = (scA && GRF_STIL_VARSAYILAN[scA.tip]) ? "" : "none"; }
   var s = document.getElementById("grf-sil-btn"), cs = document.getElementById("grf-cb-sil");
   if (cs) cs.style.display = (s && s.style.display !== "none") ? "" : "none";
   var z = document.querySelector("#grf-zaman-alani .bot-btn.active"), mz = document.getElementById("grf-mb-zaman");
@@ -9152,6 +9157,7 @@ function grfMenuDoldur(ad) {
       b = document.querySelector('#grafik button[onclick*="\'' + oge[i][1] + '\'"]');
       h += grfMenuSatir(oge[i][0], !!(b && b.classList.contains("active")), "grfMenuAcKapa('" + oge[i][1] + "')", true);
     }
+    h += grfMenuSatir("RSI paneli", !!GRF.rsiAcik, "grfRsiToggle()", true);
     if (grfLabAdminMi()) {
       h += '<div class="grf-ms-bas">🧪 Gelişmiş (sadece sen görürsün)</div>';
       bt = document.querySelectorAll("#grf-lab-satir button[data-lab]");
@@ -9207,13 +9213,13 @@ function grfRsiKurulum() {
   GRF.rsiSeri.createPriceLine({ price: 50, color: "#1e293b", lineWidth: 1, lineStyle: 3, axisLabelVisible: false, title: "" });
   // iki grafigin zaman eksenini birbirine bagla
   GRF.chart.timeScale().subscribeVisibleLogicalRangeChange(function(r) {
-    if (!r || GRF.rsiKilit || !GRF.tam) return;
+    if (!r || GRF.rsiKilit || !grfRsiGorunur()) return;
     GRF.rsiKilit = true;
     try { GRF.rsiChart.timeScale().setVisibleLogicalRange(r); } catch (e) {}
     GRF.rsiKilit = false;
   });
   GRF.rsiChart.timeScale().subscribeVisibleLogicalRangeChange(function(r) {
-    if (!r || GRF.rsiKilit || !GRF.tam) return;
+    if (!r || GRF.rsiKilit || !grfRsiGorunur()) return;
     GRF.rsiKilit = true;
     try { GRF.chart.timeScale().setVisibleLogicalRange(r); } catch (e) {}
     GRF.rsiKilit = false;
@@ -9223,7 +9229,7 @@ function grfRsiKurulum() {
     grfRsiYaziYaz(param && param.time ? param.time : null);
   });
   GRF.chart.subscribeCrosshairMove(function(param) {
-    if (GRF.tam) grfRsiYaziYaz(param && param.time ? param.time : null);
+    if (grfRsiGorunur()) grfRsiYaziYaz(param && param.time ? param.time : null);
   });
   // yukseklik degisince (tam ekran, surukleme, telefon donmesi) iki grafigi de yeniden boyutla
   if (window.ResizeObserver) {
@@ -9253,6 +9259,210 @@ function grfRsiKurulum() {
     b.addEventListener("pointerup", bitir);
     b.addEventListener("pointercancel", bitir);
   });
+  try { if (localStorage.getItem("grf_rsi_acik") === "0") GRF.rsiAcik = false; } catch (e) {}
+  grfRsiDurumUygula();
+  grfRsiEtkilesimKur();
+}
+
+// ---------- RSI paneli: acik/kapali + RSI'da trend cizgisi ----------
+function grfRsiGorunur() { return !!(GRF.tam || GRF.rsiAcik); }
+function grfRsiDurumUygula() {
+  var g = document.getElementById("grafik");
+  if (g) g.classList.toggle("grf-rsi-acik", !!GRF.rsiAcik);
+  setTimeout(function() {
+    try {
+      grfBoyutla();
+      if (grfRsiGorunur() && GRF.chart && GRF.rsiChart) {
+        grfRsiGuncelle();
+        var r = GRF.chart.timeScale().getVisibleLogicalRange();
+        if (r) { GRF.rsiKilit = true; try { GRF.rsiChart.timeScale().setVisibleLogicalRange(r); } catch (e) {} GRF.rsiKilit = false; }
+      }
+    } catch (e) {}
+    GRF.versiyon++;
+  }, 60);
+}
+function grfRsiToggle() {
+  GRF.rsiAcik = !GRF.rsiAcik;
+  try { localStorage.setItem("grf_rsi_acik", GRF.rsiAcik ? "1" : "0"); } catch (e) {}
+  if (!GRF.rsiAcik) { grfRsiSeciliAyarla(-1); if (GRF.arac === "rsitrend") grfAracSec("sec", null); }
+  grfRsiDurumUygula();
+  try { grfCbYenile(); } catch (e) {}
+}
+function grfRsiX(t) {
+  var ts = GRF.rsiChart.timeScale();
+  var l = (t - GRF.t0) / GRF.step;
+  var lo = Math.floor(l + 1e-9);
+  if (Math.abs(l - Math.round(l)) < 1e-6) return ts.logicalToCoordinate(Math.round(l));
+  var c1 = ts.logicalToCoordinate(lo), c2 = ts.logicalToCoordinate(lo + 1);
+  if (c1 === null || c2 === null) return null;
+  return c1 + (c2 - c1) * (l - lo);
+}
+function grfRsiY(p) { return GRF.rsiSeri.priceToCoordinate(p); }
+function grfRsiNokta(e) {
+  var r = document.getElementById("grf-rsi-chart").getBoundingClientRect();
+  var x = e.clientX - r.left, y = e.clientY - r.top;
+  var l = GRF.rsiChart.timeScale().coordinateToLogical(x), p = GRF.rsiSeri.coordinateToPrice(y);
+  if (l === null || p === null) return null;
+  return { x: x, y: y, t: GRF.t0 + l * GRF.step, p: p };
+}
+function grfRsiAnahtar(coin) { return "grf_rsi_cizim_" + (coin || GRF.coin); }
+function grfRsiYerelOku(coin) {
+  try { var a = JSON.parse(localStorage.getItem(grfRsiAnahtar(coin)) || "null"); return Array.isArray(a) ? a : null; } catch (e) { return null; }
+}
+function grfRsiCizimYukle() { return grfRsiYerelOku(GRF.coin) || []; }
+function grfRsiKaydet() {
+  try { localStorage.setItem(grfRsiAnahtar(), JSON.stringify(GRF.rsiCizimler)); } catch (e) {}
+  grfSunucuyaPlanla(GRF.coin);
+}
+function grfRsiSeciliAyarla(i) {
+  if (i >= 0) grfSeciliAyarla(-1);
+  GRF.rsiSecili = i;
+  var b = document.getElementById("grf-sil-btn");
+  if (b) b.style.display = (i >= 0 || GRF.secili >= 0) ? "" : "none";
+  try { grfCbYenile(); } catch (e) {}
+  GRF.versiyon++;
+}
+function grfRsiCizimBul(px, py, tol) {
+  var en = -1, ed = tol;
+  for (var i = 0; i < GRF.rsiCizimler.length; i++) {
+    var c = GRF.rsiCizimler[i], x1 = grfRsiX(c.t1), y1 = grfRsiY(c.p1), x2 = grfRsiX(c.t2), y2 = grfRsiY(c.p2);
+    if (x1 === null || x2 === null || y1 === null || y2 === null) continue;
+    var d = grfNoktaSegmentUzaklik(px, py, x1, y1, x2, y2);
+    if (d < ed) { ed = d; en = i; }
+  }
+  return en;
+}
+function grfRsiTutamac(c, px, py, yaricap) {
+  var x1 = grfRsiX(c.t1), y1 = grfRsiY(c.p1), x2 = grfRsiX(c.t2), y2 = grfRsiY(c.p2);
+  if (x1 === null || x2 === null || y1 === null || y2 === null) return -1;
+  var d1 = Math.sqrt((x1 - px) * (x1 - px) + (y1 - py) * (y1 - py)), d2 = Math.sqrt((x2 - px) * (x2 - px) + (y2 - py) * (y2 - py));
+  if (d1 <= yaricap && d1 <= d2) return 0;
+  if (d2 <= yaricap) return 1;
+  return -1;
+}
+function grfRsiEtkilesimKur() {
+  var y = document.getElementById("grf-rsi-yakala"), kc = document.getElementById("grf-rsi-chart");
+  if (!y || !kc) return;
+  // cizim: RSI'da trend cizgisi araci seciliyken surukleyerek cizilir
+  y.addEventListener("pointerdown", function(e) {
+    if (GRF.arac !== "rsitrend") return;
+    var n = grfRsiNokta(e);
+    if (!n) return;
+    e.preventDefault();
+    try { y.setPointerCapture(e.pointerId); } catch (x) {}
+    GRF.rsiGecici = { tip: "rsitrend", t1: n.t, p1: n.p, t2: n.t, p2: n.p };
+    GRF.rsiCizSur = true; GRF.versiyon++;
+  });
+  y.addEventListener("pointermove", function(e) {
+    if (!GRF.rsiCizSur || !GRF.rsiGecici) return;
+    var n = grfRsiNokta(e);
+    if (!n) return;
+    e.preventDefault();
+    GRF.rsiGecici.t2 = n.t; GRF.rsiGecici.p2 = n.p; GRF.versiyon++;
+  });
+  function bitir() {
+    if (!GRF.rsiCizSur) return;
+    GRF.rsiCizSur = false;
+    var g = GRF.rsiGecici; GRF.rsiGecici = null;
+    GRF.versiyon++;
+    if (!g) return;
+    var x1 = grfRsiX(g.t1), y1 = grfRsiY(g.p1), x2 = grfRsiX(g.t2), y2 = grfRsiY(g.p2);
+    var uzak = (x1 === null || x2 === null || y1 === null || y2 === null) ? 0 : Math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1));
+    if (uzak < 8) return;
+    grfStilUygulaVarsayilan(g);
+    GRF.rsiCizimler.push(g);
+    grfRsiKaydet();
+    grfAracSec("sec", null);
+  }
+  y.addEventListener("pointerup", bitir);
+  y.addEventListener("pointercancel", bitir);
+  // secme / tasima / uc noktasindan uzatma (imlec modunda)
+  kc.addEventListener("pointerdown", grfRsiTutBasla, true);
+  kc.addEventListener("dblclick", function(e) {
+    if (GRF.arac !== "sec") return;
+    var r = kc.getBoundingClientRect(), x = e.clientX - r.left, yy = e.clientY - r.top;
+    if (x > GRF.rsiChart.timeScale().width()) return;
+    var i = grfRsiCizimBul(x, yy, 16);
+    if (i < 0) return;
+    grfRsiSeciliAyarla(i);
+    grfAyarAc(i, true);
+  }, true);
+  ["touchstart", "touchmove", "mousedown"].forEach(function(ad) {
+    kc.addEventListener(ad, function(ev) {
+      if (!GRF.rsiTut) return;
+      ev.stopPropagation();
+      if (ad !== "touchstart" && ev.cancelable) ev.preventDefault();
+    }, { capture: true, passive: false });
+  });
+}
+function grfRsiTutBasla(e) {
+  if (GRF.arac !== "sec" || GRF.rsiTut) return;
+  if (e.pointerType === "mouse" && e.button !== 0) return;
+  var kc = document.getElementById("grf-rsi-chart"), r = kc.getBoundingClientRect();
+  var x = e.clientX - r.left, y = e.clientY - r.top;
+  if (x < 0 || y < 0 || x > GRF.rsiChart.timeScale().width()) return;
+  var dok = e.pointerType === "touch" || e.pointerType === "pen";
+  var yaricap = dok ? 20 : 12, i = -1, k = -1;
+  if (GRF.rsiSecili >= 0 && GRF.rsiCizimler[GRF.rsiSecili]) {
+    var kk = grfRsiTutamac(GRF.rsiCizimler[GRF.rsiSecili], x, y, yaricap);
+    if (kk >= 0) { i = GRF.rsiSecili; k = kk; }
+  }
+  if (i < 0) {
+    i = grfRsiCizimBul(x, y, dok ? 20 : 12);
+    if (i < 0) {
+      if (GRF.rsiSecili >= 0) {   // bos yere dokunus: secimi kaldir (surukleme/kaydirma degilse)
+        var bas = { x: e.clientX, y: e.clientY };
+        var kapa = function(ev) {
+          kc.removeEventListener("pointerup", kapa, true);
+          if (Math.abs(ev.clientX - bas.x) + Math.abs(ev.clientY - bas.y) <= 6) grfRsiSeciliAyarla(-1);
+        };
+        kc.addEventListener("pointerup", kapa, true);
+      }
+      return;
+    }
+    k = grfRsiTutamac(GRF.rsiCizimler[i], x, y, yaricap);
+  }
+  var n = grfRsiNokta(e);
+  if (!n) return;
+  GRF.rsiTut = { i: i, k: k, n0: n, orj: JSON.parse(JSON.stringify(GRF.rsiCizimler[i])), degisti: false, id: e.pointerId };
+  try {
+    GRF.rsiEskiKaydirma = { s: JSON.parse(JSON.stringify(GRF.rsiChart.options().handleScroll)), o: JSON.parse(JSON.stringify(GRF.rsiChart.options().handleScale)) };
+    GRF.rsiChart.applyOptions({ handleScroll: false, handleScale: false });
+  } catch (x2) { GRF.rsiEskiKaydirma = null; }
+  grfRsiSeciliAyarla(i);
+  e.preventDefault(); e.stopPropagation();
+  window.addEventListener("pointermove", grfRsiTutHareket, true);
+  window.addEventListener("pointerup", grfRsiTutBitir, true);
+  window.addEventListener("pointercancel", grfRsiTutBitir, true);
+}
+function grfRsiTutHareket(e) {
+  var t = GRF.rsiTut;
+  if (!t || e.pointerId !== t.id) return;
+  var c = GRF.rsiCizimler[t.i];
+  if (!c) { grfRsiTutBitir(e); return; }
+  var n = grfRsiNokta(e);
+  if (!n) return;
+  if (!t.degisti && Math.abs(n.x - t.n0.x) < 3 && Math.abs(n.y - t.n0.y) < 3) return;
+  t.degisti = true;
+  e.preventDefault();
+  var o = t.orj;
+  if (t.k < 0) { var dt = n.t - t.n0.t, dp = n.p - t.n0.p; c.t1 = o.t1 + dt; c.t2 = o.t2 + dt; c.p1 = o.p1 + dp; c.p2 = o.p2 + dp; }
+  else if (t.k === 0) { c.t1 = n.t; c.p1 = n.p; }
+  else { c.t2 = n.t; c.p2 = n.p; }
+  GRF.versiyon++;
+}
+function grfRsiTutBitir(e) {
+  var t = GRF.rsiTut;
+  if (!t) return;
+  if (e && e.pointerId !== undefined && e.pointerId !== t.id) return;
+  GRF.rsiTut = null;
+  window.removeEventListener("pointermove", grfRsiTutHareket, true);
+  window.removeEventListener("pointerup", grfRsiTutBitir, true);
+  window.removeEventListener("pointercancel", grfRsiTutBitir, true);
+  try { if (GRF.rsiEskiKaydirma) GRF.rsiChart.applyOptions({ handleScroll: GRF.rsiEskiKaydirma.s, handleScale: GRF.rsiEskiKaydirma.o }); } catch (x) {}
+  GRF.rsiEskiKaydirma = null;
+  if (t.degisti) grfRsiKaydet();
+  GRF.versiyon++;
 }
 
 // Fare ile gezilen muma/ana ait RSI degeri (mum bilgi kutusu ve RSI baslik yazisi icin)
@@ -9475,6 +9685,24 @@ function grfRsiCiz() {
   var pw = GRF.rsiChart.timeScale().width();
   c.fillStyle = "rgba(167,139,250,0.08)";
   c.fillRect(0, y70, pw, y30 - y70);
+  var rts = GRF.rsiChart.timeScale(), ph = h - ((rts.height && rts.height()) || 26);
+  var ry = document.getElementById("grf-rsi-yakala");
+  if (ry) { ry.style.width = pw + "px"; ry.style.height = ph + "px"; }
+  var lst = GRF.rsiCizimler.slice();
+  if (GRF.rsiGecici) lst.push(GRF.rsiGecici);
+  c.save();
+  c.beginPath(); c.rect(0, 0, pw, ph); c.clip();
+  for (var i = 0; i < lst.length; i++) {
+    var d = lst[i], xa = grfRsiX(d.t1), ya = grfRsiY(d.p1), xb = grfRsiX(d.t2), yb = grfRsiY(d.p2);
+    if (xa === null || xb === null || ya === null || yb === null) continue;
+    var sec = (i === GRF.rsiSecili);
+    var st = grfStil(d, "#f0b90b", 2, sec, 1.5);
+    c.strokeStyle = st.renk; c.lineWidth = st.kal; c.setLineDash(st.dash);
+    c.beginPath(); c.moveTo(xa, ya); c.lineTo(xb, yb); c.stroke(); c.setLineDash([]);
+    grfNokta(c, xa, ya, sec ? 5 : 3, sec ? "#ffffff" : st.renk);
+    grfNokta(c, xb, yb, sec ? 5 : 3, sec ? "#ffffff" : st.renk);
+  }
+  c.restore();
 }
 
 function grfTamEkran(ac) {
@@ -9486,10 +9714,10 @@ function grfTamEkran(ac) {
   var b = document.getElementById("grf-tam-btn");
   b.textContent = GRF.tam ? "✕ Kapat" : "⛶ Tam ekran";
   document.getElementById("grf-rsi-kutu").style.height = GRF.rsiH + "px";
-  if (GRF.tam) grfRsiGuncelle();
+  if (grfRsiGorunur()) grfRsiGuncelle();
   setTimeout(function() {
     grfBoyutla();
-    if (GRF.tam && GRF.chart) {
+    if (grfRsiGorunur() && GRF.chart) {
       var r = GRF.chart.timeScale().getVisibleLogicalRange();
       if (r) { GRF.rsiKilit = true; try { GRF.rsiChart.timeScale().setVisibleLogicalRange(r); } catch (e) {} GRF.rsiKilit = false; }
     }
@@ -9507,7 +9735,7 @@ function grfBoyutla() {
   GRF.canvas.style.width = w + "px";
   GRF.canvas.style.height = h + "px";
   GRF.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (GRF.rsiChart && GRF.tam) {
+  if (GRF.rsiChart && grfRsiGorunur()) {
     var rk = document.getElementById("grf-rsi-kutu");
     if (rk.clientWidth > 0 && rk.clientHeight > 0) GRF.rsiChart.applyOptions({ width: rk.clientWidth, height: rk.clientHeight });
   }
@@ -9552,6 +9780,7 @@ function grfYukle(coinDegisti) {
     GRF.seri.setData(GRF.mumlar);
     grfHacimUygula();
     GRF.cizimler = grfCizimYukle();
+    GRF.rsiCizimler = grfRsiCizimYukle(); GRF.rsiSecili = -1; GRF.rsiGecici = null;
     if (coinDegisti || GRF.fundingCoin !== coin) grfFundingCek(coin);
     if (coinDegisti || GRF.sunucuCoin !== coin) { GRF.sunucuCoin = ""; grfSunucudanCek(coin); }
     GRF.gecici = null;
@@ -9590,7 +9819,7 @@ function grfCanliYenile() {
     }
     grfTabloCiz();
     grfBilgiYaz();
-    if (GRF.tam) grfRsiGuncelle();
+    if (grfRsiGorunur()) grfRsiGuncelle();
     try { grfLabGuncelle(false); } catch (e) {}
     GRF.versiyon++;
   };
@@ -9688,7 +9917,7 @@ function grfAkisCizBekle() {
     if (GRF.akisSayac % 4 === 0) grfTabloCiz();
     try { grfLabGuncelle(false); } catch (e) {}
     grfBilgiYaz();
-    if (GRF.tam) grfRsiGuncelle();
+    if (grfRsiGorunur()) grfRsiGuncelle();
     GRF.versiyon++;
   }, 250);
 }
@@ -10143,9 +10372,14 @@ function grfAracSec(a, el) {
   var b = document.querySelectorAll("#grf-arac-alani .bot-btn[data-arac]");
   for (var i = 0; i < b.length; i++) b[i].classList.toggle("active", b[i].getAttribute("data-arac") === a);
   var aktif = a !== "sec";
-  GRF.yakala.style.pointerEvents = aktif ? "auto" : "none";
-  GRF.yakala.style.cursor = aktif ? "crosshair" : "default";
-  if (aktif) grfSeciliAyarla(-1);
+  var anaAktif = aktif && a !== "rsitrend";
+  GRF.yakala.style.pointerEvents = anaAktif ? "auto" : "none";
+  GRF.yakala.style.cursor = anaAktif ? "crosshair" : "default";
+  var rsiYak = document.getElementById("grf-rsi-yakala");
+  if (rsiYak) { rsiYak.style.pointerEvents = a === "rsitrend" ? "auto" : "none"; rsiYak.style.cursor = "crosshair"; }
+  GRF.rsiGecici = null; GRF.rsiCizSur = false;
+  if (a === "rsitrend" && !GRF.rsiAcik && !GRF.tam) { GRF.rsiAcik = true; try { localStorage.setItem("grf_rsi_acik", "1"); } catch (e) {} grfRsiDurumUygula(); }
+  if (aktif) { grfSeciliAyarla(-1); if (GRF.rsiSecili >= 0) grfRsiSeciliAyarla(-1); }
   var ip = document.getElementById("grf-arac-ipucu");
   var ipucu = {
     sec: "İmleç: sol tuşla tutup kaydırın, tekerlekle yakınlaştırın (fiyat rakamlarının üstünde tekerlek: dikey yakınlaştırma). Bir çizime tıklarsanız seçilir (silebilirsiniz); çizgiyi tutup sürükleyerek taşıyabilir, uçlardaki noktalardan uzatabilirsiniz.",
@@ -10155,6 +10389,7 @@ function grfAracSec(a, el) {
     dikdortgen: "Dikdörtgen: köşegen boyunca sürükleyin.",
     fib: "Fibonacci: iki noktayı (tepe ve dip) sürükleyerek çizin; seviyeler fiyatlarıyla görünür. Seçip uçlarından uzatabilirsiniz.",
     fibtrend: "Trend temelli Fibonacci: önce hareketin başlangıç ve bitişini sürükleyin, sonra düzeltmenin bittiği yere dokunun.",
+    rsitrend: "RSI trend çizgisi: RSI panelinde iki nokta için sürükleyin.",
     firca: "Fırça: basılı tutup serbestçe çizin, bırakınca biter. Seçip taşıyabilir veya silebilirsiniz.",
     olcum: "Ölçüm: sürükleyin, fiyat farkı, yüzde ve süre görünür."
   };
@@ -10208,9 +10443,9 @@ function grfGeriAl() {
 }
 
 function grfTemizle() {
-  if (!GRF.cizimler.length) return;
+  if (!GRF.cizimler.length && !GRF.rsiCizimler.length) return;
   if (!confirm("Bu coin ve zaman dilimindeki tüm çizimleriniz silinsin mi? (Kilitli çizimler silinmez.)")) return;
-  GRF.cizimler = GRF.cizimler.filter(function(c) { return c.kilit; }); grfSeciliAyarla(-1); grfCizimKaydet(); GRF.versiyon++;
+  GRF.cizimler = GRF.cizimler.filter(function(c) { return c.kilit; }); GRF.rsiCizimler = []; GRF.rsiSecili = -1; grfSeciliAyarla(-1); grfCizimKaydet(); grfRsiKaydet(); GRF.versiyon++;
 }
 
 // Cizimler COIN bazinda saklanir (tum zaman dilimlerinde gorunur). Giris yapan kullanicida ayni liste
@@ -10257,7 +10492,7 @@ function grfSunucuyaPlanla(coin) {
   if (GRF.kayitZamani) clearTimeout(GRF.kayitZamani);
   GRF.kayitZamani = setTimeout(function() {
     GRF.kayitZamani = null;
-    var liste = grfYerelOku(coin) || [];
+    var liste = (grfYerelOku(coin) || []).concat(grfRsiYerelOku(coin) || []);
     var xhr = new XMLHttpRequest();
     xhr.open("POST", API + "/grafik-cizim/" + encodeURIComponent(coin), true);
     xhr.setRequestHeader("Content-Type", "application/json");
@@ -10278,8 +10513,11 @@ function grfSunucudanCek(coin) {
     GRF.limit = (r.limit === null || r.limit === undefined) ? null : r.limit;
     GRF.sunucuCoin = coin;
     if (Array.isArray(r.cizimler)) {
-      GRF.cizimler = r.cizimler;
-      try { localStorage.setItem(grfCizimAnahtar(coin), JSON.stringify(r.cizimler)); } catch (e) {}
+      var rsiSunucu = r.cizimler.filter(function(q) { return q && q.tip === "rsitrend"; });
+      GRF.cizimler = r.cizimler.filter(function(q) { return !(q && q.tip === "rsitrend"); });
+      GRF.rsiCizimler = rsiSunucu; GRF.rsiSecili = -1;
+      try { localStorage.setItem(grfCizimAnahtar(coin), JSON.stringify(GRF.cizimler)); } catch (e) {}
+      try { localStorage.setItem(grfRsiAnahtar(coin), JSON.stringify(rsiSunucu)); } catch (e) {}
       grfSeciliAyarla(-1);
       GRF.versiyon++;
     } else if (GRF.cizimler.length) {
@@ -10292,9 +10530,9 @@ function grfSunucudanCek(coin) {
 // ---------- Cizim gorunum ayarlari (renk, kalinlik, cizgi turu, dolgu) ----------
 var GRF_STIL_VARSAYILAN = {
   yatay: ["#60a5fa", 1.5], trend: ["#f0b90b", 2], kanal: ["#ef4444", 1.5],
-  dikdortgen: ["#a855f7", 1.5], firca: ["#38bdf8", 2.5], fib: ["#94a3b8", 1], fibtrend: ["#94a3b8", 1]
+  dikdortgen: ["#a855f7", 1.5], firca: ["#38bdf8", 2.5], fib: ["#94a3b8", 1], fibtrend: ["#94a3b8", 1], rsitrend: ["#f0b90b", 2]
 };
-var GRF_STIL_ADI = { yatay: "Yatay çizgi", trend: "Trend çizgisi", kanal: "Kanal", dikdortgen: "Dikdörtgen", firca: "Fırça", fib: "Fibonacci", fibtrend: "Trend temelli Fibonacci" };
+var GRF_STIL_ADI = { yatay: "Yatay çizgi", trend: "Trend çizgisi", kanal: "Kanal", dikdortgen: "Dikdörtgen", firca: "Fırça", fib: "Fibonacci", fibtrend: "Trend temelli Fibonacci", rsitrend: "RSI trend çizgisi" };
 // Fibonacci seviyeleri: cizimde c.sev (liste) varsa o, yoksa varsayilan. Her oge {d: oran, r: renk, a: 1/0 (acik/kapali)}
 var FIB_TREND_SEVIYELERI = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.272, 1.618, 2, 2.618, 3.618];
 var FIB_TREND_RENKLERI = ["#9ca3af", "#f87171", "#fb923c", "#facc15", "#4ade80", "#22d3ee", "#a78bfa", "#f472b6", "#34d399", "#60a5fa", "#e879f9", "#fbbf24"];
@@ -10325,23 +10563,29 @@ function grfStilUygulaVarsayilan(c) {
     ["renk", "kal", "tur", "dolgu", "sev"].forEach(function(k) { if (v[k] !== undefined && c[k] === undefined) c[k] = JSON.parse(JSON.stringify(v[k])); });
   } catch (e) {}
 }
+function grfAyarListe() { return GRF.ayarRsi ? GRF.rsiCizimler : GRF.cizimler; }
+function grfAyarKaydet() { if (GRF.ayarRsi) grfRsiKaydet(); else grfCizimKaydet(); }
+function grfAyarAcSecili() {
+  if (GRF.secili >= 0) grfAyarAc(GRF.secili, false);
+  else if (GRF.rsiSecili >= 0) grfAyarAc(GRF.rsiSecili, true);
+}
 function grfAyarKapat() {
   var m = document.getElementById("grf-ayar-modal");
   if (m) m.style.display = "none";
   GRF.ayarIdx = -1;
 }
 function grfAyarDegis(alan, deger) {
-  var c = GRF.cizimler[GRF.ayarIdx];
+  var c = grfAyarListe()[GRF.ayarIdx];
   if (!c) return;
   if (deger === null || deger === undefined) delete c[alan]; else c[alan] = deger;
-  grfCizimKaydet(); GRF.versiyon++;
+  grfAyarKaydet(); GRF.versiyon++;
   grfAyarCiz();
 }
 // ---------- Koordinatlar: cizimin noktalarini fiyat ve zaman olarak elle yazma ----------
 function grfKoorNoktalar(c) {
   var tip = c.tip;
   if (tip === "yatay") return [{ e: "Fiyat", p: "p1" }];
-  if (tip === "trend" || tip === "fib") return [{ e: "Nokta 1", t: "t1", p: "p1" }, { e: "Nokta 2", t: "t2", p: "p2" }];
+  if (tip === "trend" || tip === "fib" || tip === "rsitrend") return [{ e: "Nokta 1", t: "t1", p: "p1" }, { e: "Nokta 2", t: "t2", p: "p2" }];
   if (tip === "dikdortgen") return [{ e: "Köşe 1", t: "t1", p: "p1" }, { e: "Köşe 2", t: "t2", p: "p2" }];
   if (tip === "kanal") return [{ e: "Nokta 1", t: "t1", p: "p1" }, { e: "Nokta 2", t: "t2", p: "p2" }, { e: "Paralel çizgi fiyatı", dpf: true }];
   if (tip === "fibtrend") return [{ e: "Nokta 1", t: "t1", p: "p1" }, { e: "Nokta 2", t: "t2", p: "p2" }, { e: "Nokta 3", t: "t3", p: "p3" }];
@@ -10352,21 +10596,21 @@ function grfKoorZamanYaz(t) {
   return d.getUTCFullYear() + "-" + i2(d.getUTCMonth() + 1) + "-" + i2(d.getUTCDate()) + "T" + i2(d.getUTCHours()) + ":" + i2(d.getUTCMinutes());
 }
 function grfKoorFiyat(alan, deger) {
-  var c = GRF.cizimler[GRF.ayarIdx];
+  var c = grfAyarListe()[GRF.ayarIdx];
   if (!c) return;
   var v = parseFloat(String(deger).replace(",", "."));
   if (!isFinite(v) || v <= 0) { grfAyarCiz(); return; }
   if (alan === "dpf") c.dp = v - c.p1; else c[alan] = v;
-  grfCizimKaydet(); GRF.versiyon++;
+  grfAyarKaydet(); GRF.versiyon++;
   grfAyarCiz();
 }
 function grfKoorZaman(alan, deger) {
-  var c = GRF.cizimler[GRF.ayarIdx];
+  var c = grfAyarListe()[GRF.ayarIdx];
   if (!c) return;
   var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(deger || "");
   if (!m) { grfAyarCiz(); return; }
   c[alan] = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) / 1000;
-  grfCizimKaydet(); GRF.versiyon++;
+  grfAyarKaydet(); GRF.versiyon++;
   grfAyarCiz();
 }
 function grfKoorHtml(c) {
@@ -10389,50 +10633,50 @@ function grfSevHazir(c) {
   return c.sev;
 }
 function grfSevDegis(j, alan, deger) {
-  var c = GRF.cizimler[GRF.ayarIdx];
+  var c = grfAyarListe()[GRF.ayarIdx];
   if (!c) return;
   var sev = grfSevHazir(c);
   if (!sev[j]) return;
   if (alan === "d") { if (!isFinite(deger) || deger < -20 || deger > 50) { grfAyarCiz(); return; } }
   sev[j][alan] = deger;
-  grfCizimKaydet(); GRF.versiyon++;
+  grfAyarKaydet(); GRF.versiyon++;
   grfAyarCiz();
 }
 function grfSevSil(j) {
-  var c = GRF.cizimler[GRF.ayarIdx];
+  var c = grfAyarListe()[GRF.ayarIdx];
   if (!c) return;
   var sev = grfSevHazir(c);
   if (sev.length <= 1) return;
   sev.splice(j, 1);
-  grfCizimKaydet(); GRF.versiyon++;
+  grfAyarKaydet(); GRF.versiyon++;
   grfAyarCiz();
 }
 function grfSevEkle() {
-  var c = GRF.cizimler[GRF.ayarIdx];
+  var c = grfAyarListe()[GRF.ayarIdx];
   if (!c) return;
   var sev = grfSevHazir(c);
   if (sev.length >= 24) return;
   var son = sev[sev.length - 1];
   sev.push({ d: son ? Math.round((son.d + 0.5) * 1000) / 1000 : 0.5, r: "#e2e8f0", a: 1 });
-  grfCizimKaydet(); GRF.versiyon++;
+  grfAyarKaydet(); GRF.versiyon++;
   grfAyarCiz();
 }
 function grfSevSifirla() {
-  var c = GRF.cizimler[GRF.ayarIdx];
+  var c = grfAyarListe()[GRF.ayarIdx];
   if (!c) return;
   delete c.sev;
-  grfCizimKaydet(); GRF.versiyon++;
+  grfAyarKaydet(); GRF.versiyon++;
   grfAyarCiz();
 }
 function grfAyarSifirla() {
-  var c = GRF.cizimler[GRF.ayarIdx];
+  var c = grfAyarListe()[GRF.ayarIdx];
   if (!c) return;
   ["renk", "kal", "tur", "dolgu", "sev"].forEach(function(k) { delete c[k]; });
-  grfCizimKaydet(); GRF.versiyon++;
+  grfAyarKaydet(); GRF.versiyon++;
   grfAyarCiz();
 }
 function grfAyarVarsayilanYap() {
-  var c = GRF.cizimler[GRF.ayarIdx];
+  var c = grfAyarListe()[GRF.ayarIdx];
   if (!c) return;
   var v = {};
   ["renk", "kal", "tur", "dolgu", "sev"].forEach(function(k) { if (c[k] !== undefined) v[k] = c[k]; });
@@ -10440,8 +10684,9 @@ function grfAyarVarsayilanYap() {
   var b = document.getElementById("grf-ayar-vars");
   if (b) { b.textContent = "✓ Kaydedildi"; setTimeout(function() { var b2 = document.getElementById("grf-ayar-vars"); if (b2) b2.textContent = "Yeni çizimlere uygula"; }, 1500); }
 }
-function grfAyarAc(i) {
-  var c = GRF.cizimler[i];
+function grfAyarAc(i, rsi) {
+  GRF.ayarRsi = !!rsi;
+  var c = grfAyarListe()[i];
   if (!c || !GRF_STIL_VARSAYILAN[c.tip]) return;
   GRF.ayarIdx = i;
   var m = document.getElementById("grf-ayar-modal");
@@ -10456,7 +10701,7 @@ function grfAyarAc(i) {
   grfAyarCiz();
 }
 function grfAyarCiz() {
-  var m = document.getElementById("grf-ayar-modal"), c = GRF.cizimler[GRF.ayarIdx];
+  var m = document.getElementById("grf-ayar-modal"), c = grfAyarListe()[GRF.ayarIdx];
   if (!m || !c) return;
   var v = GRF_STIL_VARSAYILAN[c.tip];
   var renk = c.renk || v[0], kal = c.kal || v[1];
@@ -10930,6 +11175,7 @@ function grfTutBitir(e) {
 }
 
 function grfSeciliAyarla(i) {
+  if (i >= 0) GRF.rsiSecili = -1;
   GRF.secili = i;
   try { grfCbYenile(); } catch (e) {}
   var b = document.getElementById("grf-sil-btn");
@@ -10938,6 +11184,11 @@ function grfSeciliAyarla(i) {
 }
 
 function grfSeciliSil() {
+  if (GRF.rsiSecili >= 0 && GRF.secili < 0) {
+    if (GRF.rsiCizimler[GRF.rsiSecili]) { GRF.rsiCizimler.splice(GRF.rsiSecili, 1); grfRsiKaydet(); }
+    grfRsiSeciliAyarla(-1);
+    return;
+  }
   if (GRF.secili >= 0 && GRF.cizimler[GRF.secili] && GRF.cizimler[GRF.secili].kilit) return;
   if (GRF.secili < 0 || GRF.secili >= GRF.cizimler.length) { grfSeciliAyarla(-1); return; }
   GRF.cizimler.splice(GRF.secili, 1);
@@ -10971,7 +11222,7 @@ function grfTusa(e) {
   if (aktifSekme === "grafik" && e.key === "Escape" && GRF.ayarIdx >= 0) { grfAyarKapat(); return; }
   if (aktifSekme === "grafik" && e.key === "Escape" && GRF.kanalAdim === 2) { grfAracSec("sec", null); return; }
   if (aktifSekme === "grafik" && GRF.tam && e.key === "Escape") { grfTamEkran(false); return; }
-  if (aktifSekme !== "grafik" || GRF.secili < 0) return;
+  if (aktifSekme !== "grafik" || (GRF.secili < 0 && GRF.rsiSecili < 0)) return;
   var t = e.target && e.target.tagName;
   if (t === "INPUT" || t === "TEXTAREA") return;
   if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); grfSeciliSil(); }
@@ -11009,8 +11260,9 @@ function grfDongu() {
     var ts = GRF.chart.timeScale(), a = ts.getVisibleLogicalRange();
     var son = GRF.mumlar.length ? GRF.mumlar[GRF.mumlar.length - 1].close : 1;
     var imza = (a ? a.from.toFixed(3) + "|" + a.to.toFixed(3) : "") + "|" + (GRF.seri.priceToCoordinate(son) || 0).toFixed(1) + "|" +
-      (GRF.seri.priceToCoordinate(son * 1.02) || 0).toFixed(1) + "|" + ts.width() + "|" + GRF.versiyon;
-    if (imza !== GRF.sonImza) { GRF.sonImza = imza; grfCiz(); if (GRF.tam) grfRsiCiz(); }
+      (GRF.seri.priceToCoordinate(son * 1.02) || 0).toFixed(1) + "|" + ts.width() + "|" + GRF.versiyon + "|" +
+      (GRF.rsiSeri ? ((GRF.rsiSeri.priceToCoordinate(70) || 0).toFixed(1) + "|" + (GRF.rsiChart.timeScale().width() || 0)) : "");
+    if (imza !== GRF.sonImza) { GRF.sonImza = imza; grfCiz(); if (grfRsiGorunur()) grfRsiCiz(); }
   } catch (e) {}
   requestAnimationFrame(grfDongu);
 }
