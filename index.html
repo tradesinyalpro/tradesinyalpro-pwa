@@ -11010,6 +11010,66 @@ function grfGostCiz(ctx, plotW, plotH) {
   }
 }
 
+function grfHprofGuncelle(c) {
+  var n = GRF.mumlar ? GRF.mumlar.length : 0;
+  if (!n) return false;
+  var i0 = Math.max(0, Math.ceil((Math.min(c.t1, c.t2) - GRF.t0) / GRF.step - 1e-9)), i1 = Math.min(n - 1, Math.floor((Math.max(c.t1, c.t2) - GRF.t0) / GRF.step + 1e-9));
+  if (i1 < i0) return false;
+  var hi = -Infinity, lo = Infinity, i;
+  for (i = i0; i <= i1; i++) { if (GRF.mumlar[i].high > hi) hi = GRF.mumlar[i].high; if (GRF.mumlar[i].low < lo) lo = GRF.mumlar[i].low; }
+  c.p1 = hi; c.p2 = lo;
+  return true;
+}
+function grfHacimYaz(v) { return v >= 1e9 ? (v / 1e9).toFixed(2) + "B" : (v >= 1e6 ? (v / 1e6).toFixed(2) + "M" : (v >= 1e3 ? (v / 1e3).toFixed(1) + "K" : v.toFixed(1))); }
+function grfHprofCiz(ctx, c, xa, xb, sec) {
+  var m = GRF.mumlar, n = m.length, hv = GRF.hacimler || [], B = 48, j, i;
+  var i0 = Math.max(0, Math.ceil((Math.min(c.t1, c.t2) - GRF.t0) / GRF.step - 1e-9)), i1 = Math.min(n - 1, Math.floor((Math.max(c.t1, c.t2) - GRF.t0) / GRF.step + 1e-9));
+  if (i1 < i0) return;
+  var hi = -Infinity, lo = Infinity;
+  for (i = i0; i <= i1; i++) { if (m[i].high > hi) hi = m[i].high; if (m[i].low < lo) lo = m[i].low; }
+  var yH = grfY(hi), yL = grfY(lo);
+  if (yH === null || yL === null) return;
+  var sol = Math.min(xa, xb), gen = Math.abs(xb - xa);
+  ctx.fillStyle = "rgba(96,165,250,0.05)"; ctx.fillRect(sol, yH, gen, yL - yH);
+  ctx.strokeStyle = sec ? "#ffffff" : "rgba(96,165,250,0.6)"; ctx.lineWidth = sec ? 1.5 : 1; ctx.setLineDash([4, 3]);
+  ctx.strokeRect(sol, yH, gen, yL - yH); ctx.setLineDash([]);
+  var bh = (hi - lo) / B || 1, kova = [], toplam = 0;
+  for (j = 0; j < B; j++) kova.push(0);
+  for (i = i0; i <= i1; i++) {
+    var vol = hv[i] || 0, lw = m[i].low, hg = m[i].high;
+    if (!(vol > 0)) continue;
+    toplam += vol;
+    if (hg <= lw) { kova[Math.min(B - 1, Math.floor((lw - lo) / bh))] += vol; continue; }
+    var b0 = Math.max(0, Math.floor((lw - lo) / bh)), b1 = Math.min(B - 1, Math.floor((hg - lo) / bh));
+    for (j = b0; j <= b1; j++) {
+      var ka = Math.max(lw, lo + j * bh), kb = Math.min(hg, lo + (j + 1) * bh);
+      if (kb > ka) kova[j] += vol * (kb - ka) / (hg - lw);
+    }
+  }
+  var mx = 0, poc = 0;
+  for (j = 0; j < B; j++) if (kova[j] > mx) { mx = kova[j]; poc = j; }
+  if (!(mx > 0)) return;
+  var vl = poc, vh = poc, vt = kova[poc];
+  while (vt < toplam * 0.7 && (vl > 0 || vh < B - 1)) {
+    var sl = vl > 0 ? kova[vl - 1] : -1, sg = vh < B - 1 ? kova[vh + 1] : -1;
+    if (sl >= sg) { vl--; vt += kova[vl]; } else { vh++; vt += kova[vh]; }
+  }
+  var maxW = gen * 0.85;
+  for (j = 0; j < B; j++) {
+    if (kova[j] <= 0) continue;
+    var y1b = grfY(lo + (j + 1) * bh), y2b = grfY(lo + j * bh);
+    if (y1b === null || y2b === null) continue;
+    ctx.fillStyle = j === poc ? "rgba(240,185,11,0.6)" : ((j >= vl && j <= vh) ? "rgba(96,165,250,0.4)" : "rgba(148,163,184,0.25)");
+    ctx.fillRect(sol, y1b + 0.5, maxW * kova[j] / mx, Math.max(1, y2b - y1b - 1));
+  }
+  var pocF = lo + (poc + 0.5) * bh, pocY = grfY(pocF);
+  if (pocY !== null) {
+    ctx.strokeStyle = "rgba(240,185,11,0.7)"; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(sol, pocY); ctx.lineTo(sol + gen, pocY); ctx.stroke(); ctx.setLineDash([]);
+    grfEtiket(ctx, "POC " + fiyatEtiketFormatla(pocF), sol + gen - 2, pocY - 9, "#f0b90b", true);
+  }
+  grfEtiket(ctx, "Hacim " + grfHacimYaz(toplam) + "  ·  " + (i1 - i0 + 1) + " mum", sol + 4, yH - 10 < 10 ? yH + 10 : yH - 10, "#93c5fd", false);
+}
 function grfUcNoktaliMi(t) { return t === "fibtrend" || t === "yay"; }
 function grfYayNoktalar(xa, ya, xb, yb, x3, y3) {
   var d = 2 * (xa * (yb - y3) + xb * (y3 - ya) + x3 * (ya - yb));
