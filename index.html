@@ -8606,6 +8606,7 @@ function grfKurulum() {
   var kc = document.getElementById("grf-chart");
   kc.addEventListener("pointerdown", grfSecimBasla, true);
   kc.addEventListener("pointerup", grfSecimBitir, true);
+  kc.addEventListener("dblclick", grfCiftTik, true);
   // Cizimi tutup tasima / uc noktasindan uzatma (TradingView gibi). Tutma baslarsa grafigin kendi kaydirmasi devre disi kalir.
   kc.addEventListener("pointerdown", grfTutBasla, true);
   kc.addEventListener("pointermove", grfImlecGuncelle, true);
@@ -8993,6 +8994,7 @@ function grfCbIkon(ad) {
     fib: '<path d="M3 4h14M3 8h14M3 12h14M3 16h14"/><path d="M5 16L15 4" stroke-dasharray="2 2"/>',
     firca: '<path d="M3 16c2-1 2.5-3 4-3.5 1.5-.5 3 .8 2.5 2.4C8.8 17 5 17.5 3 16z" fill="currentColor"/><path d="M9.5 12.5l7-8.5 1 1-7.5 8z"/>',
     kilit: '<rect x="4.5" y="9" width="11" height="8" rx="1.5"/><path d="M7 9V6.5a3 3 0 016 0V9"/>',
+    ayar: '<circle cx="10" cy="10" r="2.6"/><path d="M10 2.8v2.2M10 15v2.2M2.8 10H5M15 10h2.2M4.9 4.9l1.5 1.5M13.6 13.6l1.5 1.5M4.9 15.1l1.5-1.5M13.6 6.4l1.5-1.5"/>',
     mik: '<path d="M5 3v7a5 5 0 0010 0V3"/><path d="M5 6.5h3.2M11.8 6.5H15"/>',
     olcum: '<rect x="2.5" y="7" width="15" height="6" rx="1" transform="rotate(-35 10 10)"/><path d="M6 11.5l1 -1M9 9l1.2 -1.2M12 6.8l1 -1" transform="rotate(0)"/>',
     geri: '<path d="M7 5L3.5 8.5 7 12"/><path d="M4 8.5h8a4 4 0 010 8H8"/>',
@@ -9016,6 +9018,7 @@ function grfCbKur() {
   h += '<button type="button" class="grf-cb-b" id="grf-cb-kilit" title="Seçili çizimi kilitle / kilidini aç (kilitli çizim taşınmaz ve silinmez)" onclick="grfKilitDegistir()">' + grfCbIkon("kilit") + '</button>';
   h += '<button type="button" class="grf-cb-b" title="Geri al" onclick="grfEskiBtn(\'#grf-arac-alani button[onclick*=grfGeriAl]\').click()">' + grfCbIkon("geri") + '</button>';
   h += '<button type="button" class="grf-cb-b" title="Çizimlere sığdır" onclick="grfEskiBtn(\'#grf-arac-alani button[onclick*=grfCizimeSigdir]\').click()">' + grfCbIkon("sigdir") + '</button>';
+  h += '<button type="button" class="grf-cb-b" id="grf-cb-ayar" title="Seçili çizimin ayarları (renk, kalınlık, tür)" style="display:none" onclick="if(GRF.secili>=0)grfAyarAc(GRF.secili)">' + grfCbIkon("ayar") + '</button>';
   h += '<button type="button" class="grf-cb-b" id="grf-cb-sil" title="Seçili çizimi sil" style="display:none;color:#f87171" onclick="grfSeciliSil()">' + grfCbIkon("sil") + '</button>';
   h += '<button type="button" class="grf-cb-b" title="Tüm çizimleri temizle" onclick="grfEskiBtn(\'#grf-arac-alani button[onclick*=grfTemizle]\').click()">' + grfCbIkon("temizle") + '</button>';
   document.getElementById("grf-cb-liste").innerHTML = h;
@@ -9100,6 +9103,8 @@ function grfCbYenile() {
     kl.style.color = (sc && sc.kilit) ? "#fbbf24" : "";
     kl.style.opacity = sc ? "1" : "0.4";
   }
+  var ay = document.getElementById("grf-cb-ayar");
+  if (ay) { var scA = GRF.secili >= 0 ? GRF.cizimler[GRF.secili] : null; ay.style.display = (scA && GRF_STIL_VARSAYILAN[scA.tip]) ? "" : "none"; }
   var s = document.getElementById("grf-sil-btn"), cs = document.getElementById("grf-cb-sil");
   if (cs) cs.style.display = (s && s.style.display !== "none") ? "" : "none";
   var z = document.querySelector("#grf-zaman-alani .bot-btn.active"), mz = document.getElementById("grf-mb-zaman");
@@ -10280,6 +10285,115 @@ function grfSunucudanCek(coin) {
   xhr.send();
 }
 
+// ---------- Cizim gorunum ayarlari (renk, kalinlik, cizgi turu, dolgu) ----------
+var GRF_STIL_VARSAYILAN = {
+  yatay: ["#60a5fa", 1.5], trend: ["#f0b90b", 2], kanal: ["#ef4444", 1.5],
+  dikdortgen: ["#a855f7", 1.5], firca: ["#38bdf8", 2.5], fib: ["#94a3b8", 1]
+};
+var GRF_STIL_ADI = { yatay: "Yatay çizgi", trend: "Trend çizgisi", kanal: "Kanal", dikdortgen: "Dikdörtgen", firca: "Fırça", fib: "Fibonacci" };
+var GRF_STIL_RENKLER = ["#f0b90b", "#60a5fa", "#4ade80", "#ef4444", "#a855f7", "#38bdf8", "#fb923c", "#e2e8f0"];
+function grfStil(c, vRenk, vKal, secili, ek) {
+  return { renk: c.renk || vRenk, kal: (c.kal || vKal) + (secili ? ek : 0), dash: c.tur === "kesik" ? [6, 4] : (c.tur === "nokta" ? [2, 3] : []) };
+}
+function grfRgba(hex, a) {
+  var m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || "");
+  if (!m) return "rgba(148,163,184," + a + ")";
+  return "rgba(" + parseInt(m[1], 16) + "," + parseInt(m[2], 16) + "," + parseInt(m[3], 16) + "," + a + ")";
+}
+function grfStilUygulaVarsayilan(c) {
+  try {
+    var v = JSON.parse(localStorage.getItem("grf_vars_" + c.tip) || "null");
+    if (!v) return;
+    ["renk", "kal", "tur", "dolgu"].forEach(function(k) { if (v[k] !== undefined && c[k] === undefined) c[k] = v[k]; });
+  } catch (e) {}
+}
+function grfAyarKapat() {
+  var m = document.getElementById("grf-ayar-modal");
+  if (m) m.style.display = "none";
+  GRF.ayarIdx = -1;
+}
+function grfAyarDegis(alan, deger) {
+  var c = GRF.cizimler[GRF.ayarIdx];
+  if (!c) return;
+  if (deger === null || deger === undefined) delete c[alan]; else c[alan] = deger;
+  grfCizimKaydet(); GRF.versiyon++;
+  grfAyarCiz();
+}
+function grfAyarSifirla() {
+  var c = GRF.cizimler[GRF.ayarIdx];
+  if (!c) return;
+  ["renk", "kal", "tur", "dolgu"].forEach(function(k) { delete c[k]; });
+  grfCizimKaydet(); GRF.versiyon++;
+  grfAyarCiz();
+}
+function grfAyarVarsayilanYap() {
+  var c = GRF.cizimler[GRF.ayarIdx];
+  if (!c) return;
+  var v = {};
+  ["renk", "kal", "tur", "dolgu"].forEach(function(k) { if (c[k] !== undefined) v[k] = c[k]; });
+  try { localStorage.setItem("grf_vars_" + c.tip, JSON.stringify(v)); } catch (e) {}
+  var b = document.getElementById("grf-ayar-vars");
+  if (b) { b.textContent = "✓ Kaydedildi"; setTimeout(function() { var b2 = document.getElementById("grf-ayar-vars"); if (b2) b2.textContent = "Yeni çizimlere uygula"; }, 1500); }
+}
+function grfAyarAc(i) {
+  var c = GRF.cizimler[i];
+  if (!c || !GRF_STIL_VARSAYILAN[c.tip]) return;
+  GRF.ayarIdx = i;
+  var m = document.getElementById("grf-ayar-modal");
+  if (!m) {
+    m = document.createElement("div");
+    m.id = "grf-ayar-modal";
+    m.style.cssText = "position:fixed;left:0;top:0;right:0;bottom:0;z-index:10050;background:rgba(2,6,23,0.55);display:flex;align-items:center;justify-content:center;padding:12px";
+    m.addEventListener("pointerdown", function(e) { if (e.target === m) grfAyarKapat(); });
+    document.body.appendChild(m);
+  }
+  m.style.display = "flex";
+  grfAyarCiz();
+}
+function grfAyarCiz() {
+  var m = document.getElementById("grf-ayar-modal"), c = GRF.cizimler[GRF.ayarIdx];
+  if (!m || !c) return;
+  var v = GRF_STIL_VARSAYILAN[c.tip];
+  var renk = c.renk || v[0], kal = c.kal || v[1];
+  var bt = function(etiket, aktif, onclick) {
+    return '<button type="button" class="bot-btn' + (aktif ? ' active' : '') + '" onclick="' + onclick + '" style="padding:6px 10px">' + etiket + '</button>';
+  };
+  var h = '<div style="background:#0f172a;border:1px solid #334155;border-radius:14px;padding:16px;width:100%;max-width:340px;color:#e2e8f0;max-height:90vh;overflow:auto">' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b style="font-size:15px">' + GRF_STIL_ADI[c.tip] + ' ayarları</b>' +
+    '<span style="cursor:pointer;font-size:20px;color:#94a3b8" onclick="grfAyarKapat()">&#10005;</span></div>';
+  h += '<div style="font-size:12px;color:#94a3b8;margin-bottom:6px">Renk</div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px">';
+  GRF_STIL_RENKLER.forEach(function(r) {
+    h += '<span onclick="grfAyarDegis(\'renk\',\'' + r + '\')" style="width:26px;height:26px;border-radius:50%;background:' + r + ';cursor:pointer;border:2px solid ' + (r.toLowerCase() === renk.toLowerCase() ? '#fff' : 'transparent') + '"></span>';
+  });
+  h += '<input type="color" value="' + renk + '" onchange="grfAyarDegis(\'renk\',this.value)" style="width:34px;height:30px;border:none;background:none;padding:0;cursor:pointer"></div>';
+  h += '<div style="font-size:12px;color:#94a3b8;margin-bottom:6px">Kalınlık</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px">';
+  [1, 2, 3, 4, 6].forEach(function(k) { h += bt(String(k), Math.abs(kal - k) < 0.76 && Math.abs(kal - k) === Math.min.apply(null, [1, 2, 3, 4, 6].map(function(q) { return Math.abs(kal - q); })), "grfAyarDegis('kal'," + k + ")"); });
+  h += '</div>';
+  if (c.tip !== "fib") {
+    h += '<div style="font-size:12px;color:#94a3b8;margin-bottom:6px">Çizgi türü</div><div style="display:flex;gap:6px;margin-bottom:14px">' +
+      bt("Düz", !c.tur, "grfAyarDegis('tur',null)") + bt("Kesik", c.tur === "kesik", "grfAyarDegis('tur','kesik')") + bt("Noktalı", c.tur === "nokta", "grfAyarDegis('tur','nokta')") + '</div>';
+  }
+  if (c.tip === "dikdortgen" || c.tip === "kanal") {
+    var dg = (typeof c.dolgu === "number") ? c.dolgu : (c.tip === "kanal" ? 10 : 15);
+    h += '<div style="font-size:12px;color:#94a3b8;margin-bottom:6px">Dolgu koyuluğu: %' + Math.round(dg) + '</div>' +
+      '<input type="range" min="0" max="60" step="1" value="' + dg + '" oninput="grfAyarDegis(\'dolgu\',parseInt(this.value,10))" style="width:100%;margin-bottom:14px">';
+  }
+  h += '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="bot-btn" id="grf-ayar-vars" onclick="grfAyarVarsayilanYap()" style="flex:1">Yeni çizimlere uygula</button>' +
+    '<button type="button" class="bot-btn" onclick="grfAyarSifirla()" style="flex:1">Sıfırla</button></div>' +
+    '<button type="button" class="bot-btn active" onclick="grfAyarKapat()" style="width:100%;margin-top:10px;padding:9px">Tamam</button></div>';
+  m.innerHTML = h;
+}
+function grfCiftTik(e) {
+  if (GRF.arac !== "sec") return;
+  var r = document.getElementById("grf-chart").getBoundingClientRect();
+  var x = e.clientX - r.left, y = e.clientY - r.top;
+  if (x < 0 || y < 0 || x > GRF.chart.timeScale().width()) return;
+  var i = grfCizimBul(x, y, 16);
+  if (i < 0) return;
+  grfSeciliAyarla(i);
+  grfAyarAc(i);
+}
+
 // Yeni cizim eklemeden once sinir kontrolu (yonetici icin sinir yok)
 function grfCizimEkle(c) {
   if (GRF.limit && GRF.cizimler.length >= GRF.limit) {
@@ -10293,6 +10407,7 @@ function grfCizimEkle(c) {
     }
     return false;
   }
+  grfStilUygulaVarsayilan(c);
   GRF.cizimler.push(c);
   return true;
 }
@@ -10686,6 +10801,7 @@ function grfTusa(e) {
     if (hn === "INPUT" || hn === "TEXTAREA" || hn === "SELECT" || (hd && hd.isContentEditable)) return;
     e.preventDefault(); grfTamEkran(); return;
   }
+  if (aktifSekme === "grafik" && e.key === "Escape" && GRF.ayarIdx >= 0) { grfAyarKapat(); return; }
   if (aktifSekme === "grafik" && e.key === "Escape" && GRF.kanalAdim === 2) { grfAracSec("sec", null); return; }
   if (aktifSekme === "grafik" && GRF.tam && e.key === "Escape") { grfTamEkran(false); return; }
   if (aktifSekme !== "grafik" || GRF.secili < 0) return;
@@ -10832,18 +10948,21 @@ function grfCiz() {
   if (GRF.gecici) liste.push(GRF.gecici);
   for (i = 0; i < liste.length; i++) {
     var c = liste[i];
+    ctx.setLineDash([]);
     if (c.tip === "yatay") {
       var yh = grfY(c.p1);
       if (yh === null) continue;
-      ctx.strokeStyle = "#60a5fa"; ctx.lineWidth = (i === GRF.secili) ? 3.5 : 1.5;
-      ctx.beginPath(); ctx.moveTo(0, yh); ctx.lineTo(plotW, yh); ctx.stroke();
-      grfEtiket(ctx, fiyatEtiketFormatla(c.p1), plotW - 4, yh - 9, "#93c5fd", true);
+      var stY = grfStil(c, "#60a5fa", 1.5, i === GRF.secili, 2);
+      ctx.strokeStyle = stY.renk; ctx.lineWidth = stY.kal; ctx.setLineDash(stY.dash);
+      ctx.beginPath(); ctx.moveTo(0, yh); ctx.lineTo(plotW, yh); ctx.stroke(); ctx.setLineDash([]);
+      grfEtiket(ctx, fiyatEtiketFormatla(c.p1), plotW - 4, yh - 9, c.renk || "#93c5fd", true);
       continue;
     }
     if (c.tip === "firca") {
       var secB = (i === GRF.secili), bx = [], by = [], bk;
       for (bk = 0; bk < c.n.length; bk++) { bx.push(grfX(c.n[bk][0])); by.push(grfY(c.n[bk][1])); }
-      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = secB ? 4 : 2.5; ctx.lineJoin = "round"; ctx.lineCap = "round";
+      var stB = grfStil(c, "#38bdf8", 2.5, secB, 1.5);
+      ctx.strokeStyle = stB.renk; ctx.lineWidth = stB.kal; ctx.setLineDash(stB.dash); ctx.lineJoin = "round"; ctx.lineCap = "round";
       ctx.beginPath();
       var basladi = false;
       for (bk = 0; bk < bx.length; bk++) {
@@ -10859,21 +10978,23 @@ function grfCiz() {
     if (xa === null || ya === null || xb === null || yb === null) continue;
     if (c.tip === "trend") {
       var secT = (i === GRF.secili);
-      ctx.strokeStyle = "#f0b90b"; ctx.lineWidth = secT ? 3.5 : 2;
-      ctx.beginPath(); ctx.moveTo(xa, ya); ctx.lineTo(xb, yb); ctx.stroke();
-      grfNokta(ctx, xa, ya, secT ? 5 : 3, secT ? "#ffffff" : "#f0b90b");
-      grfNokta(ctx, xb, yb, secT ? 5 : 3, secT ? "#ffffff" : "#f0b90b");
+      var stT = grfStil(c, "#f0b90b", 2, secT, 1.5);
+      ctx.strokeStyle = stT.renk; ctx.lineWidth = stT.kal; ctx.setLineDash(stT.dash);
+      ctx.beginPath(); ctx.moveTo(xa, ya); ctx.lineTo(xb, yb); ctx.stroke(); ctx.setLineDash([]);
+      grfNokta(ctx, xa, ya, secT ? 5 : 3, secT ? "#ffffff" : stT.renk);
+      grfNokta(ctx, xb, yb, secT ? 5 : 3, secT ? "#ffffff" : stT.renk);
     } else if (c.tip === "fib") {
       var secF = (i === GRF.secili);
       var fSolX = Math.min(xa, xb);
       ctx.save();
-      ctx.strokeStyle = "rgba(148,163,184,0.7)"; ctx.lineWidth = secF ? 2 : 1; ctx.setLineDash([5, 4]);
+      var stF = grfStil(c, "rgba(148,163,184,0.7)", 1, secF, 1);
+      ctx.strokeStyle = stF.renk; ctx.lineWidth = stF.kal; ctx.setLineDash([5, 4]);
       ctx.beginPath(); ctx.moveTo(xa, ya); ctx.lineTo(xb, yb); ctx.stroke();
       ctx.setLineDash([]);
       for (var fl = 0; fl < FIB_SEVIYELERI.length; fl++) {
         var Lv = FIB_SEVIYELERI[fl], fiy = c.p1 + Lv * (c.p2 - c.p1), fyy = grfY(fiy);
         if (fyy === null) continue;
-        ctx.strokeStyle = FIB_RENKLERI[fl]; ctx.lineWidth = secF ? 2 : 1;
+        ctx.strokeStyle = FIB_RENKLERI[fl]; ctx.lineWidth = stF.kal;
         if (Lv !== 0 && Lv !== 1) ctx.setLineDash([6, 4]);
         ctx.beginPath(); ctx.moveTo(fSolX, fyy); ctx.lineTo(plotW, fyy); ctx.stroke();
         ctx.setLineDash([]);
@@ -10885,20 +11006,23 @@ function grfCiz() {
       var dpv = c.dp || 0, kb1 = grfY(c.p1 + dpv), kb2 = grfY(c.p2 + dpv);
       if (kb1 === null || kb2 === null) continue;
       var secK = (i === GRF.secili);
-      ctx.fillStyle = "rgba(34,197,94,0.10)";
+      var stK = grfStil(c, "#ef4444", 1.5, secK, 2);
+      var kDolgu = (typeof c.dolgu === "number") ? c.dolgu / 100 : 0.10;
+      ctx.fillStyle = c.renk ? grfRgba(c.renk, kDolgu) : "rgba(34,197,94," + kDolgu + ")";
       ctx.beginPath(); ctx.moveTo(xa, ya); ctx.lineTo(xb, yb); ctx.lineTo(xb, kb2); ctx.lineTo(xa, kb1); ctx.closePath(); ctx.fill();
-      ctx.lineWidth = secK ? 3.5 : 1.5; ctx.strokeStyle = "#ef4444";
+      ctx.lineWidth = stK.kal; ctx.strokeStyle = stK.renk; ctx.setLineDash(stK.dash);
       ctx.beginPath(); ctx.moveTo(xa, ya); ctx.lineTo(xb, yb); ctx.moveTo(xa, kb1); ctx.lineTo(xb, kb2); ctx.stroke();
-      ctx.lineWidth = 1.2; ctx.strokeStyle = "#60a5fa"; ctx.setLineDash([6, 4]);
+      ctx.lineWidth = 1.2; ctx.strokeStyle = c.renk ? grfRgba(c.renk, 0.7) : "#60a5fa"; ctx.setLineDash([6, 4]);
       ctx.beginPath(); ctx.moveTo(xa, (ya + kb1) / 2); ctx.lineTo(xb, (yb + kb2) / 2); ctx.stroke(); ctx.setLineDash([]);
       if (secK) {
         grfNokta(ctx, xa, ya, 5, "#ffffff"); grfNokta(ctx, xb, yb, 5, "#ffffff");
         grfNokta(ctx, xa, kb1, 5, "#ffffff"); grfNokta(ctx, xb, kb2, 5, "#ffffff");
       }
     } else if (c.tip === "dikdortgen") {
-      ctx.fillStyle = "rgba(168,85,247,0.15)"; ctx.strokeStyle = "#a855f7"; ctx.lineWidth = (i === GRF.secili) ? 3.5 : 1.5;
+      var stD = grfStil(c, "#a855f7", 1.5, i === GRF.secili, 2);
+      ctx.fillStyle = grfRgba(stD.renk, (typeof c.dolgu === "number") ? c.dolgu / 100 : 0.15); ctx.strokeStyle = stD.renk; ctx.lineWidth = stD.kal; ctx.setLineDash(stD.dash);
       ctx.fillRect(Math.min(xa, xb), Math.min(ya, yb), Math.abs(xb - xa), Math.abs(yb - ya));
-      ctx.strokeRect(Math.min(xa, xb), Math.min(ya, yb), Math.abs(xb - xa), Math.abs(yb - ya));
+      ctx.strokeRect(Math.min(xa, xb), Math.min(ya, yb), Math.abs(xb - xa), Math.abs(yb - ya)); ctx.setLineDash([]);
       if (i === GRF.secili) {
         grfNokta(ctx, xa, ya, 5, "#ffffff"); grfNokta(ctx, xb, yb, 5, "#ffffff");
         grfNokta(ctx, xa, yb, 5, "#ffffff"); grfNokta(ctx, xb, ya, 5, "#ffffff");
