@@ -766,7 +766,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
       <button class="bot-btn" onclick="grfAcKapa('smaAcik',this)">TradeSinyalPro V2</button>
     </div>
     <div id="grf-lab-satir" class="grf-gizle grf-eski" style="display:none;margin-bottom:8px">
-      <div style="font-size:11px;color:#f59e0b;margin-bottom:4px">🧪 Gelişmiş göstergeler (sadece sen görürsün)</div>
+      <div style="font-size:11px;color:#f59e0b;margin-bottom:4px">🧪 Gelişmiş göstergeler (Yönetici)</div>
       <div class="bot-filter">
         <button class="bot-btn" data-lab="vwap" onclick="grfLabAc('vwap',this)">VWAP</button>
         <button class="bot-btn" data-lab="pd" onclick="grfLabAc('pd',this)">PDH / PDL</button>
@@ -939,7 +939,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
 
     <div id="yonetici-hizli-icerik" style="display:none">
       <div style="background:#111827;border:1px solid #1e293b;border-radius:12px;padding:12px;margin-bottom:12px">
-        <div style="font-size:14px;font-weight:700;margin-bottom:4px">⚡ Hızlı Giriş <span style="font-size:11px;color:#f59e0b;font-weight:600">(sadece sen görürsün)</span></div>
+        <div style="font-size:14px;font-weight:700;margin-bottom:4px">⚡ Hızlı Giriş <span style="font-size:11px;color:#f59e0b;font-weight:600">(Yönetici)</span></div>
         <div style="font-size:12px;color:#94a3b8;line-height:1.5">Veriler sekmesindeki kartta ⚡ düğmesine basınca emirler, senin bilgisayarında çalışan yardımcı program üzerinden Binance'e gider. Binance anahtarın siteye ve sunucuya hiç girmez. Kaldıraç 8x, izole. Hedef %5 ROI, tek ekleme %1,3, stop %5.</div>
         <div id="hizli-baglanti" style="font-size:12.5px;margin-top:8px;color:#94a3b8">● Bağlantı denenmedi</div>
       </div>
@@ -964,7 +964,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
 
     <div id="yonetici-golge-icerik" style="display:none">
       <div style="background:#111827;border:1px solid #1e293b;border-radius:12px;padding:12px;margin-bottom:12px">
-        <div style="font-size:14px;font-weight:700;margin-bottom:4px">Yeni yapı denemesi <span style="font-size:11px;color:#f59e0b;font-weight:600">(sadece sen görürsün)</span></div>
+        <div style="font-size:14px;font-weight:700;margin-bottom:4px">Yeni yapı denemesi <span style="font-size:11px;color:#f59e0b;font-weight:600">(Yönetici)</span></div>
         <div style="font-size:12px;color:#94a3b8;line-height:1.5">Botlar her veriyi ayrıca yeni yapıyla da takip eder: hedef %5 ROI, tek ekleme (E1: %1,3), reset yok, stop %5. Üyeler bunu görmez ve Telegram'a gitmez. USDT sonucu her veri için 10 USDT teminat ve 8x kaldıraçla hesaplanır (komisyon yok).</div>
         <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <button class="bot-btn" id="golge-zil" onclick="golgeZilDegistir()">🔔 Zil: Kapalı</button>
@@ -9167,7 +9167,7 @@ function grfMenuDoldur(ad) {
     h += grfMenuSatir("ATR 14 değeri", !!GRF.gost.atr, "grfGostToggle('atr')", true);
     h += grfMenuSatir("Hacim profili (görünen aralık)", !!GRF.gost.hprof, "grfGostToggle('hprof')", true);
     if (grfLabAdminMi()) {
-      h += '<div class="grf-ms-bas">🧪 Gelişmiş (sadece sen görürsün)</div>';
+      h += '<div class="grf-ms-bas">🧪 Gelişmiş (Yönetici)</div>';
       bt = document.querySelectorAll("#grf-lab-satir button[data-lab]");
       for (i = 0; i < bt.length; i++) h += grfMenuSatir(bt[i].textContent, bt[i].classList.contains("active"), "grfMenuLab('" + bt[i].getAttribute("data-lab") + "')", true);
     }
