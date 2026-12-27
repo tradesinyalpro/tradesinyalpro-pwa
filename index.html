@@ -788,7 +788,8 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
       <button class="bot-btn" data-arac="dikdortgen" onclick="grfAracSec('dikdortgen',this)">▭ Dikdörtgen</button>
       <button class="bot-btn" data-arac="fib" onclick="grfAracSec('fib',this)">🌀 Fibonacci</button>
       <button class="bot-btn" data-arac="fibtrend" onclick="grfAracSec('fibtrend',this)">🌀 Trend Fib.</button>
-      <button class="bot-btn" data-arac="rsitrend" onclick="grfAracSec('rsitrend',this)">📈 RSI Trend</button>
+      <button class="bot-btn" data-arac="yay" onclick="grfAracSec('yay',this)">◠ Yay</button>
+      <button class="bot-btn" data-arac="pozisyon" onclick="grfAracSec('pozisyon',this)">⚖ Long/Short</button>
       <button class="bot-btn" data-arac="firca" onclick="grfAracSec('firca',this)">🖌 Fırça</button>
       <button class="bot-btn" data-arac="olcum" onclick="grfAracSec('olcum',this)">📏 Ölçüm</button>
       <button class="bot-btn" id="grf-sil-btn" style="display:none;color:#f87171;border-color:#7f1d1d" onclick="grfSeciliSil()">🗑 Seçili çizimi sil</button>
@@ -8630,6 +8631,8 @@ function grfKurulum() {
 // Tum hesaplar tarayicida yapilir (Binance'ten dogrudan veri); sunucuya (Railway) ek istek yok. Varsayilan: hepsi kapali.
 GRF.lab = { vwap: false, pd: false, ema: false, st: false, bos: false, ob: false, delta: false, islem: false, duvar: false };
 GRF.labV = null; GRF.labChart = null; GRF.labDelta = null; GRF.labCvd = null; GRF.labKilit = false; GRF.labImza = "";
+GRF.gost = { boll: false, vwap: false, atr: false, hprof: false };
+try { var gk = JSON.parse(localStorage.getItem("grf_gost") || "null"); if (gk) for (var gkey in GRF.gost) if (gk[gkey] === true) GRF.gost[gkey] = true; } catch (e) {}
 GRF.rsiAcik = true; GRF.rsiCizimler = []; GRF.rsiSecili = -1; GRF.rsiGecici = null; GRF.rsiCizSur = false; GRF.rsiTut = null; GRF.ayarRsi = false;
 GRF.labIslemler = []; GRF.labWs = null; GRF.labDuvarlar = []; GRF.labDuvarSayac = 0; GRF.labEsik = 25000; GRF.alici = [];
 
@@ -8997,7 +9000,8 @@ function grfCbIkon(ad) {
     yatay: '<path d="M2.5 10h15"/><circle cx="10" cy="10" r="1.7" fill="currentColor"/>',
     dikdortgen: '<rect x="3.5" y="5.5" width="13" height="9" rx="1"/>',
     fib: '<path d="M3 4h14M3 8h14M3 12h14M3 16h14"/><path d="M5 16L15 4" stroke-dasharray="2 2"/>',
-    rsitrend: '<path d="M2.5 14l3-4 3 2.5 3-6 3 3 2.5-4"/><path d="M2.5 17.5h15" stroke-dasharray="2 2"/>',
+    yay: '<path d="M3 15C5 4 15 4 17 15"/><circle cx="3" cy="15" r="1.3"/><circle cx="17" cy="15" r="1.3"/>',
+    pozisyon: '<rect x="3" y="3.5" width="14" height="6" fill="none"/><rect x="3" y="9.5" width="14" height="6.5" fill="none"/><path d="M3 9.5h14"/>',
     fibtrend: '<path d="M2.5 16.5L7 6l3 6.5"/><path d="M10 12.5h7.5M10 9h7.5M10 5.5h7.5M10 2.5h7.5" stroke-dasharray="2 2"/>',
     firca: '<path d="M3 16c2-1 2.5-3 4-3.5 1.5-.5 3 .8 2.5 2.4C8.8 17 5 17.5 3 16z" fill="currentColor"/><path d="M9.5 12.5l7-8.5 1 1-7.5 8z"/>',
     kilit: '<rect x="4.5" y="9" width="11" height="8" rx="1.5"/><path d="M7 9V6.5a3 3 0 016 0V9"/>',
@@ -9017,7 +9021,7 @@ function grfCbKur() {
   if (!cb) return;
   GRF_CB.kuruldu = true;
   try { GRF.miknatis = localStorage.getItem("grf_mik") === "1"; } catch (e) {}
-  var araclar = [["sec", "İmleç"], ["trend", "Trend çizgisi"], ["kanal", "Kanal"], ["yatay", "Yatay çizgi"], ["dikdortgen", "Dikdörtgen"], ["fib", "Fibonacci"], ["fibtrend", "Trend temelli Fibonacci"], ["rsitrend", "RSI panelinde trend çizgisi"], ["firca", "Fırça (serbest çizim)"], ["olcum", "Ölçüm"]];
+  var araclar = [["sec", "İmleç"], ["trend", "Trend çizgisi"], ["kanal", "Kanal"], ["yatay", "Yatay çizgi"], ["dikdortgen", "Dikdörtgen"], ["fib", "Fibonacci"], ["fibtrend", "Trend temelli Fibonacci"], ["yay", "Yay (Arc)"], ["pozisyon", "Long/Short pozisyon aracı (R:R)"], ["firca", "Fırça (serbest çizim)"], ["olcum", "Ölçüm"]];
   var h = "", i;
   for (i = 0; i < araclar.length; i++) h += '<button type="button" class="grf-cb-b" data-cb="' + araclar[i][0] + '" title="' + araclar[i][1] + '" onclick="grfCbArac(\'' + araclar[i][0] + '\')">' + grfCbIkon(araclar[i][0]) + '</button>';
   h += '<div class="grf-cb-ayrac"></div>';
@@ -9158,6 +9162,10 @@ function grfMenuDoldur(ad) {
       h += grfMenuSatir(oge[i][0], !!(b && b.classList.contains("active")), "grfMenuAcKapa('" + oge[i][1] + "')", true);
     }
     h += grfMenuSatir("RSI paneli", !!GRF.rsiAcik, "grfRsiToggle()", true);
+    h += grfMenuSatir("Bollinger Bantları (20, 2)", !!GRF.gost.boll, "grfGostToggle('boll')", true);
+    h += grfMenuSatir("VWAP (günlük)", !!GRF.gost.vwap, "grfGostToggle('vwap')", true);
+    h += grfMenuSatir("ATR 14 değeri", !!GRF.gost.atr, "grfGostToggle('atr')", true);
+    h += grfMenuSatir("Hacim profili (görünen aralık)", !!GRF.gost.hprof, "grfGostToggle('hprof')", true);
     if (grfLabAdminMi()) {
       h += '<div class="grf-ms-bas">🧪 Gelişmiş (sadece sen görürsün)</div>';
       bt = document.querySelectorAll("#grf-lab-satir button[data-lab]");
@@ -9345,7 +9353,7 @@ function grfRsiEtkilesimKur() {
   if (!y || !kc) return;
   // cizim: RSI'da trend cizgisi araci seciliyken surukleyerek cizilir
   y.addEventListener("pointerdown", function(e) {
-    if (GRF.arac !== "rsitrend") return;
+    if (GRF.arac !== "trend" && GRF.arac !== "rsitrend") return;
     var n = grfRsiNokta(e);
     if (!n) return;
     e.preventDefault();
@@ -10376,14 +10384,16 @@ function grfAracSec(a, el) {
   GRF.yakala.style.pointerEvents = anaAktif ? "auto" : "none";
   GRF.yakala.style.cursor = anaAktif ? "crosshair" : "default";
   var rsiYak = document.getElementById("grf-rsi-yakala");
-  if (rsiYak) { rsiYak.style.pointerEvents = a === "rsitrend" ? "auto" : "none"; rsiYak.style.cursor = "crosshair"; }
+  if (rsiYak) { rsiYak.style.pointerEvents = (a === "trend" || a === "rsitrend") ? "auto" : "none"; rsiYak.style.cursor = "crosshair"; }
   GRF.rsiGecici = null; GRF.rsiCizSur = false;
   if (a === "rsitrend" && !GRF.rsiAcik && !GRF.tam) { GRF.rsiAcik = true; try { localStorage.setItem("grf_rsi_acik", "1"); } catch (e) {} grfRsiDurumUygula(); }
   if (aktif) { grfSeciliAyarla(-1); if (GRF.rsiSecili >= 0) grfRsiSeciliAyarla(-1); }
   var ip = document.getElementById("grf-arac-ipucu");
   var ipucu = {
     sec: "İmleç: sol tuşla tutup kaydırın, tekerlekle yakınlaştırın (fiyat rakamlarının üstünde tekerlek: dikey yakınlaştırma). Bir çizime tıklarsanız seçilir (silebilirsiniz); çizgiyi tutup sürükleyerek taşıyabilir, uçlardaki noktalardan uzatabilirsiniz.",
-    trend: "Trend çizgisi: iki nokta için parmağınızı sürükleyin.",
+    trend: "Trend çizgisi: iki nokta için parmağınızı sürükleyin. Fiyat grafiğinde başlatırsanız fiyat çizgisi, RSI panelinde başlatırsanız RSI çizgisi olur.",
+    yay: "Yay: önce iki uç noktayı sürükleyerek çizin, sonra yayın geçeceği (yüksekliği) yere dokunun.",
+    pozisyon: "Long/Short: girişten stop'a doğru sürükleyin (stop aşağıdaysa Long, yukarıdaysa Short). Hedef otomatik 1:2 gelir; hedef, stop ve giriş noktalarından ayarlayabilirsiniz.",
     kanal: "Kanal: önce ana çizgiyi sürükleyerek çizin, sonra ikinci çizginin geçeceği yere dokunun.",
     yatay: "Yatay çizgi: koymak istediğiniz yere dokunun.",
     dikdortgen: "Dikdörtgen: köşegen boyunca sürükleyin.",
@@ -10414,7 +10424,8 @@ function grfCizimeSigdir() {
     if (c.tip === "firca") { for (var fz = 0; fz < c.n.length; fz++) { tAl(c.n[fz][0]); pAl(c.n[fz][1]); } continue; }
     pAl(c.p1); pAl(c.p2);
     if (c.tip === "kanal" && typeof c.dp === "number") { pAl(c.p1 + c.dp); pAl(c.p2 + c.dp); }
-    if (c.tip === "fibtrend") { pAl(c.p3); tAl(c.t3); }
+    if (grfUcNoktaliMi(c.tip)) { pAl(c.p3); tAl(c.t3); }
+    if (c.tip === "pozisyon") pAl(grfPozP3(c));
     if (c.tip !== "yatay") { tAl(c.t1); tAl(c.t2); }
   }
   // guncel mumlar da kadrajda kalsin
@@ -10530,9 +10541,9 @@ function grfSunucudanCek(coin) {
 // ---------- Cizim gorunum ayarlari (renk, kalinlik, cizgi turu, dolgu) ----------
 var GRF_STIL_VARSAYILAN = {
   yatay: ["#60a5fa", 1.5], trend: ["#f0b90b", 2], kanal: ["#ef4444", 1.5],
-  dikdortgen: ["#a855f7", 1.5], firca: ["#38bdf8", 2.5], fib: ["#94a3b8", 1], fibtrend: ["#94a3b8", 1], rsitrend: ["#f0b90b", 2]
+  dikdortgen: ["#a855f7", 1.5], firca: ["#38bdf8", 2.5], fib: ["#94a3b8", 1], fibtrend: ["#94a3b8", 1], rsitrend: ["#f0b90b", 2], yay: ["#38bdf8", 2]
 };
-var GRF_STIL_ADI = { yatay: "Yatay çizgi", trend: "Trend çizgisi", kanal: "Kanal", dikdortgen: "Dikdörtgen", firca: "Fırça", fib: "Fibonacci", fibtrend: "Trend temelli Fibonacci", rsitrend: "RSI trend çizgisi" };
+var GRF_STIL_ADI = { yatay: "Yatay çizgi", trend: "Trend çizgisi", kanal: "Kanal", dikdortgen: "Dikdörtgen", firca: "Fırça", fib: "Fibonacci", fibtrend: "Trend temelli Fibonacci", rsitrend: "RSI trend çizgisi", yay: "Yay" };
 // Fibonacci seviyeleri: cizimde c.sev (liste) varsa o, yoksa varsayilan. Her oge {d: oran, r: renk, a: 1/0 (acik/kapali)}
 var FIB_TREND_SEVIYELERI = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.272, 1.618, 2, 2.618, 3.618];
 var FIB_TREND_RENKLERI = ["#9ca3af", "#f87171", "#fb923c", "#facc15", "#4ade80", "#22d3ee", "#a78bfa", "#f472b6", "#34d399", "#60a5fa", "#e879f9", "#fbbf24"];
@@ -10588,7 +10599,7 @@ function grfKoorNoktalar(c) {
   if (tip === "trend" || tip === "fib" || tip === "rsitrend") return [{ e: "Nokta 1", t: "t1", p: "p1" }, { e: "Nokta 2", t: "t2", p: "p2" }];
   if (tip === "dikdortgen") return [{ e: "Köşe 1", t: "t1", p: "p1" }, { e: "Köşe 2", t: "t2", p: "p2" }];
   if (tip === "kanal") return [{ e: "Nokta 1", t: "t1", p: "p1" }, { e: "Nokta 2", t: "t2", p: "p2" }, { e: "Paralel çizgi fiyatı", dpf: true }];
-  if (tip === "fibtrend") return [{ e: "Nokta 1", t: "t1", p: "p1" }, { e: "Nokta 2", t: "t2", p: "p2" }, { e: "Nokta 3", t: "t3", p: "p3" }];
+  if (tip === "fibtrend" || tip === "yay") return [{ e: "Nokta 1", t: "t1", p: "p1" }, { e: "Nokta 2", t: "t2", p: "p2" }, { e: "Nokta 3", t: "t3", p: "p3" }];
   return [];
 }
 function grfKoorZamanYaz(t) {
@@ -10735,8 +10746,8 @@ function grfAyarCiz() {
     h += '<div style="font-size:12px;color:#94a3b8;margin-bottom:6px">Çizgi türü</div><div style="display:flex;gap:6px;margin-bottom:14px">' +
       bt("Düz", !c.tur, "grfAyarDegis('tur',null)") + bt("Kesik", c.tur === "kesik", "grfAyarDegis('tur','kesik')") + bt("Noktalı", c.tur === "nokta", "grfAyarDegis('tur','nokta')") + '</div>';
   }
-  if (c.tip === "dikdortgen" || c.tip === "kanal") {
-    var dg = (typeof c.dolgu === "number") ? c.dolgu : (c.tip === "kanal" ? 10 : 15);
+  if (c.tip === "dikdortgen" || c.tip === "kanal" || c.tip === "yay") {
+    var dg = (typeof c.dolgu === "number") ? c.dolgu : (c.tip === "kanal" ? 10 : (c.tip === "yay" ? 8 : 15));
     h += '<div style="font-size:12px;color:#94a3b8;margin-bottom:6px">Dolgu koyuluğu: %' + Math.round(dg) + '</div>' +
       '<input type="range" min="0" max="60" step="1" value="' + dg + '" oninput="grfAyarDegis(\'dolgu\',parseInt(this.value,10))" style="width:100%;margin-bottom:14px">';
   }
@@ -10846,6 +10857,146 @@ function grfKanalDp(n) {
   g.dp = n.p - cizgi;
 }
 
+// ---------- Gostergeler: Bollinger, VWAP, ATR degeri, hacim profili ----------
+function grfGostToggle(ad) {
+  GRF.gost[ad] = !GRF.gost[ad];
+  try { localStorage.setItem("grf_gost", JSON.stringify(GRF.gost)); } catch (e) {}
+  GRF.versiyon++;
+  try { grfMenuDoldur("ind"); } catch (e) {}
+}
+function grfGostHesapla() {
+  var m = GRF.mumlar, n = m.length;
+  if (!n) return null;
+  var s = m[n - 1], hv = GRF.hacimler || [];
+  var anahtar = GRF.coin + "|" + GRF.zaman + "|" + n + "|" + s.close + "|" + s.high + "|" + s.low + "|" + (hv[n - 1] || 0);
+  if (GRF.gostV && GRF.gostAnahtar === anahtar) return GRF.gostV;
+  var v = {}, i, j;
+  if (GRF.gost.boll) {
+    var ort = [], ust = [], alt = [], top = 0, top2 = 0, P = 20;
+    for (i = 0; i < n; i++) {
+      top += m[i].close; top2 += m[i].close * m[i].close;
+      if (i >= P) { top -= m[i - P].close; top2 -= m[i - P].close * m[i - P].close; }
+      if (i >= P - 1) {
+        var mu = top / P, sd = Math.sqrt(Math.max(0, top2 / P - mu * mu));
+        ort.push(mu); ust.push(mu + 2 * sd); alt.push(mu - 2 * sd);
+      } else { ort.push(null); ust.push(null); alt.push(null); }
+    }
+    v.boll = { ort: ort, ust: ust, alt: alt };
+  }
+  if (GRF.gost.vwap) {
+    var pv = 0, vs = 0, key = null, vw = [], yeni = [];
+    for (i = 0; i < n; i++) {
+      var k = grfLabGunAnahtar(m[i].time), ye = k !== key;
+      if (ye) { key = k; pv = 0; vs = 0; }
+      var tp = (m[i].high + m[i].low + m[i].close) / 3, hh = hv[i] || 0;
+      pv += tp * hh; vs += hh;
+      vw.push(vs > 0 ? pv / vs : tp); yeni.push(ye);
+    }
+    v.vwap = vw; v.vwapYeni = yeni;
+  }
+  if (GRF.gost.atr && n > 15) {
+    var at = grfAtrDizisi(m, 14), son = grfSonDeger(at);
+    if (son !== null) v.atr = son;
+  }
+  GRF.gostV = v; GRF.gostAnahtar = anahtar;
+  return v;
+}
+function grfGostCiz(ctx, plotW, plotH) {
+  var G = GRF.gost;
+  if (!G.boll && !G.vwap && !G.atr && !G.hprof) return;
+  var m = GRF.mumlar, n = m.length;
+  if (!n) return;
+  var v = grfGostHesapla();
+  if (!v) return;
+  var ts = GRF.chart.timeScale(), r = ts.getVisibleLogicalRange();
+  if (!r) return;
+  var bas = Math.max(0, Math.floor(r.from) - 2), bit = Math.min(n - 1, Math.ceil(r.to) + 2), i, x, y;
+  if (G.boll && v.boll) {
+    var up = [], lo = [];
+    for (i = bas; i <= bit; i++) {
+      if (v.boll.ust[i] === null) continue;
+      x = ts.logicalToCoordinate(i);
+      var yu = grfY(v.boll.ust[i]), yl = grfY(v.boll.alt[i]);
+      if (x === null || yu === null || yl === null) continue;
+      up.push([x, yu]); lo.push([x, yl]);
+    }
+    if (up.length >= 2) {
+      ctx.fillStyle = "rgba(56,189,248,0.07)";
+      ctx.beginPath(); ctx.moveTo(up[0][0], up[0][1]);
+      for (i = 1; i < up.length; i++) ctx.lineTo(up[i][0], up[i][1]);
+      for (i = lo.length - 1; i >= 0; i--) ctx.lineTo(lo[i][0], lo[i][1]);
+      ctx.closePath(); ctx.fill();
+      ctx.lineWidth = 1; ctx.strokeStyle = "rgba(56,189,248,0.85)"; ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(up[0][0], up[0][1]); for (i = 1; i < up.length; i++) ctx.lineTo(up[i][0], up[i][1]); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(lo[0][0], lo[0][1]); for (i = 1; i < lo.length; i++) ctx.lineTo(lo[i][0], lo[i][1]); ctx.stroke();
+    }
+    grfLabCizgi(ctx, v.boll.ort, "rgba(56,189,248,0.7)", bas, bit, 1, null);
+  }
+  if (G.vwap && v.vwap) grfLabCizgi(ctx, v.vwap, "#fb923c", bas, bit, 1.6, v.vwapYeni);
+  if (G.hprof) {
+    var pHi = GRF.seri.coordinateToPrice(0), pLo = GRF.seri.coordinateToPrice(plotH), hv = GRF.hacimler || [];
+    if (pHi !== null && pLo !== null && pHi > pLo) {
+      var B = 40, kova = new Array(B), bh = (pHi - pLo) / B, j, i0 = Math.max(0, Math.ceil(r.from)), i1 = Math.min(n - 1, Math.floor(r.to));
+      for (j = 0; j < B; j++) kova[j] = 0;
+      for (i = i0; i <= i1; i++) {
+        var lw = m[i].low, hg = m[i].high, vol = hv[i] || 0;
+        if (!(vol > 0)) continue;
+        var b0 = Math.max(0, Math.floor((lw - pLo) / bh)), b1 = Math.min(B - 1, Math.floor((hg - pLo) / bh));
+        if (hg <= lw) { if (b0 >= 0 && b0 < B) kova[b0] += vol; continue; }
+        for (j = b0; j <= b1; j++) {
+          var ka = Math.max(lw, pLo + j * bh), kb = Math.min(hg, pLo + (j + 1) * bh);
+          if (kb > ka) kova[j] += vol * (kb - ka) / (hg - lw);
+        }
+      }
+      var mx = 0, poc = 0, toplam = 0;
+      for (j = 0; j < B; j++) { toplam += kova[j]; if (kova[j] > mx) { mx = kova[j]; poc = j; } }
+      if (mx > 0) {
+        var vl = poc, vh = poc, vt = kova[poc];
+        while (vt < toplam * 0.7 && (vl > 0 || vh < B - 1)) {
+          var sol = vl > 0 ? kova[vl - 1] : -1, sag = vh < B - 1 ? kova[vh + 1] : -1;
+          if (sol >= sag) { vl--; vt += kova[vl]; } else { vh++; vt += kova[vh]; }
+        }
+        var maxW = plotW * 0.22, pxH = plotH / B;
+        for (j = 0; j < B; j++) {
+          if (kova[j] <= 0) continue;
+          var w = maxW * kova[j] / mx, yy = GRF.seri.priceToCoordinate(pLo + (j + 1) * bh);
+          if (yy === null) continue;
+          ctx.fillStyle = j === poc ? "rgba(240,185,11,0.6)" : ((j >= vl && j <= vh) ? "rgba(96,165,250,0.32)" : "rgba(148,163,184,0.2)");
+          ctx.fillRect(plotW - w, yy + 0.5, w, Math.max(1, pxH - 1));
+        }
+        var pocFiyat = pLo + (poc + 0.5) * bh, pocY = GRF.seri.priceToCoordinate(pocFiyat);
+        if (pocY !== null) {
+          ctx.strokeStyle = "rgba(240,185,11,0.55)"; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.moveTo(plotW - maxW - 10, pocY); ctx.lineTo(plotW, pocY); ctx.stroke(); ctx.setLineDash([]);
+          grfEtiket(ctx, "POC " + fiyatEtiketFormatla(pocFiyat), plotW - maxW - 12, pocY, "#f0b90b", true);
+        }
+      }
+    }
+  }
+  if (G.atr && v.atr !== undefined) {
+    var sk = m[n - 1].close;
+    grfEtiket(ctx, "ATR 14: " + fiyatEtiketFormatla(v.atr) + "  (%" + (v.atr / sk * 100).toFixed(2) + ")", 8, plotH - 12, "#fbbf24", false);
+  }
+}
+
+function grfUcNoktaliMi(t) { return t === "fibtrend" || t === "yay"; }
+function grfYayNoktalar(xa, ya, xb, yb, x3, y3) {
+  var d = 2 * (xa * (yb - y3) + xb * (y3 - ya) + x3 * (ya - yb));
+  if (Math.abs(d) < 1e-6) return [[xa, ya], [x3, y3], [xb, yb]];
+  var a2 = xa * xa + ya * ya, b2 = xb * xb + yb * yb, c2 = x3 * x3 + y3 * y3;
+  var ux = (a2 * (yb - y3) + b2 * (y3 - ya) + c2 * (ya - yb)) / d;
+  var uy = (a2 * (x3 - xb) + b2 * (xa - x3) + c2 * (xb - xa)) / d;
+  var r = Math.sqrt((xa - ux) * (xa - ux) + (ya - uy) * (ya - uy));
+  if (!isFinite(r) || r > 1e5) return [[xa, ya], [x3, y3], [xb, yb]];
+  var TP = Math.PI * 2;
+  var a1 = Math.atan2(ya - uy, xa - ux), aB = Math.atan2(yb - uy, xb - ux), aC = Math.atan2(y3 - uy, x3 - ux);
+  var dB = ((aB - a1) % TP + TP) % TP, dC = ((aC - a1) % TP + TP) % TP;
+  var sweep = dC <= dB ? dB : dB - TP, out = [], N = 48;
+  for (var k = 0; k <= N; k++) { var an = a1 + sweep * k / N; out.push([ux + r * Math.cos(an), uy + r * Math.sin(an)]); }
+  return out;
+}
+function grfPozP3(c) { return (typeof c.p3 === "number") ? c.p3 : c.p1 + 2 * (c.p1 - c.p2); }
+
 function grfPointerDown(e) {
   if (GRF.arac === "sec") return;
   var n = grfNoktaAl(e);
@@ -10858,7 +11009,7 @@ function grfPointerDown(e) {
     GRF.versiyon++;
     return;
   }
-  if (GRF.arac === "fibtrend" && GRF.kanalAdim === 2 && GRF.gecici) {
+  if (grfUcNoktaliMi(GRF.arac) && GRF.kanalAdim === 2 && GRF.gecici) {
     GRF.gecici.t3 = n.t; GRF.gecici.p3 = n.p;
     GRF.surukleme = true;
     GRF.versiyon++;
@@ -10891,7 +11042,7 @@ function grfPointerMove(e) {
     GRF.versiyon++;
     return;
   }
-  if (GRF.arac === "fibtrend" && GRF.kanalAdim === 2 && GRF.gecici) {
+  if (grfUcNoktaliMi(GRF.arac) && GRF.kanalAdim === 2 && GRF.gecici) {
     var nf = grfNoktaAl(e);
     if (!nf) return;
     GRF.gecici.t3 = nf.t; GRF.gecici.p3 = nf.p;
@@ -10930,10 +11081,10 @@ function grfPointerUp(e) {
     grfAracSec("sec", null);
     return;
   }
-  if (g.tip === "fibtrend" && GRF.kanalAdim === 2) {
+  if (grfUcNoktaliMi(g.tip) && GRF.kanalAdim === 2) {
     var fy2 = grfY(g.p2), fy3 = grfY(g.p3);
     if (fy2 === null || fy3 === null || Math.abs(fy3 - fy2) < 6) return;   // C noktasi B'ye cok yakin: tekrar dokunmasini bekle
-    var ekF = grfCizimEkle({ tip: "fibtrend", t1: g.t1, p1: g.p1, t2: g.t2, p2: g.p2, t3: g.t3, p3: g.p3 });
+    var ekF = grfCizimEkle({ tip: g.tip, t1: g.t1, p1: g.p1, t2: g.t2, p2: g.p2, t3: g.t3, p3: g.p3 });
     GRF.gecici = null; GRF.kanalAdim = 0;
     if (ekF) grfCizimKaydet();
     grfAracSec("sec", null);
@@ -10951,9 +11102,13 @@ function grfPointerUp(e) {
   var x1 = grfX(g.t1), y1 = grfY(g.p1), x2 = grfX(g.t2), y2 = grfY(g.p2);
   var uzak = (x1 === null || x2 === null || y1 === null || y2 === null) ? 0 : Math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1));
   if (uzak < 8) { GRF.gecici = null; GRF.versiyon++; return; }
-  if (g.tip === "fibtrend") {
+  if (grfUcNoktaliMi(g.tip)) {
     g.t3 = g.t2; g.p3 = g.p2; GRF.kanalAdim = 2; GRF.versiyon++;
     return;
+  }
+  if (g.tip === "pozisyon") {
+    if (Math.abs(y2 - y1) < 6) { GRF.gecici = null; GRF.versiyon++; return; }   // stop mesafesi cok kucuk
+    g.t3 = g.t2; g.p3 = g.p1 + 2 * (g.p1 - g.p2);
   }
   if (g.tip === "kanal") {
     g.dp = 0; GRF.kanalAdim = 2; GRF.versiyon++;
@@ -11004,6 +11159,17 @@ function grfCizimBul(px, py, tol) {
           }
         }
       }
+      else if (c.tip === "yay") {
+        var q3 = grfX(c.t3), q3y = grfY(c.p3);
+        if (q3 === null || q3y === null) continue;
+        var yp = grfYayNoktalar(x1, y1, x2, y2, q3, q3y);
+        for (var yk = 1; yk < yp.length; yk++) d = Math.min(d, grfNoktaSegmentUzaklik(px, py, yp[yk - 1][0], yp[yk - 1][1], yp[yk][0], yp[yk][1]));
+      }
+      else if (c.tip === "pozisyon") {
+        var pyT = grfY(grfPozP3(c)), pL = Math.min(x1, x2) - 6, pR = Math.max(x1, x2) + 6;
+        if (pyT === null) continue;
+        if (px >= pL && px <= pR) d = Math.min(Math.abs(py - y1), Math.abs(py - y2), Math.abs(py - pyT));
+      }
       else if (c.tip === "fibtrend") {
         var h3 = grfX(c.t3), h3y = grfY(c.p3);
         if (h3 === null || h3y === null) continue;
@@ -11040,7 +11206,12 @@ function grfTutamaclar(c) {
   var x1 = grfX(c.t1), y1 = grfY(c.p1), x2 = grfX(c.t2), y2 = grfY(c.p2);
   if (x1 === null || x2 === null || y1 === null || y2 === null) return [];
   if (c.tip === "trend" || c.tip === "fib") return [{ k: 0, x: x1, y: y1 }, { k: 1, x: x2, y: y2 }];
-  if (c.tip === "fibtrend") {
+  if (c.tip === "pozisyon") {
+    var pyT = grfY(grfPozP3(c));
+    if (pyT === null) return [];
+    return [{ k: 0, x: x1, y: y1 }, { k: 1, x: x2, y: y2 }, { k: 2, x: x2, y: pyT }];
+  }
+  if (grfUcNoktaliMi(c.tip)) {
     var x3 = grfX(c.t3), y3 = grfY(c.p3);
     if (x3 === null || y3 === null) return [];
     return [{ k: 0, x: x1, y: y1 }, { k: 1, x: x2, y: y2 }, { k: 2, x: x3, y: y3 }];
@@ -11138,11 +11309,16 @@ function grfTutHareket(e) {
   if (t.k < 0) {
     if (c.tip === "yatay") c.p1 = o.p1 + dp;
     else if (c.tip === "firca") c.n = o.n.map(function(q) { return [q[0] + dt, q[1] + dp]; });
-    else if (c.tip === "fibtrend") { c.t1 = o.t1 + dt; c.t2 = o.t2 + dt; c.t3 = o.t3 + dt; c.p1 = o.p1 + dp; c.p2 = o.p2 + dp; c.p3 = o.p3 + dp; }
+    else if (grfUcNoktaliMi(c.tip) || c.tip === "pozisyon") { c.t1 = o.t1 + dt; c.t2 = o.t2 + dt; c.t3 = o.t3 + dt; c.p1 = o.p1 + dp; c.p2 = o.p2 + dp; c.p3 = grfPozP3(o) + dp; }
     else { c.t1 = o.t1 + dt; c.t2 = o.t2 + dt; c.p1 = o.p1 + dp; c.p2 = o.p2 + dp; }
   } else if (c.tip === "trend" || c.tip === "fib") {
     if (t.k === 0) { c.t1 = n.t; c.p1 = n.p; } else { c.t2 = n.t; c.p2 = n.p; }
-  } else if (c.tip === "fibtrend") {
+  } else if (c.tip === "pozisyon") {
+    if (c.p3 === undefined) c.p3 = grfPozP3(o);
+    if (t.k === 0) { c.t1 = n.t; c.p1 = n.p; }
+    else if (t.k === 1) { c.t2 = n.t; c.t3 = n.t; c.p2 = n.p; }
+    else c.p3 = n.p;
+  } else if (grfUcNoktaliMi(c.tip)) {
     if (t.k === 0) { c.t1 = n.t; c.p1 = n.p; }
     else if (t.k === 1) { c.t2 = n.t; c.p2 = n.p; }
     else { c.t3 = n.t; c.p3 = n.p; }
@@ -11328,6 +11504,7 @@ function grfCiz() {
   // TradeSinyalPro (bulut) ve TradeSinyalPro V2 (ortalamalar)
   grfIndCiz(ctx, plotW);
   try { grfLabCiz(ctx, plotW); } catch (e) {}
+  try { grfGostCiz(ctx, plotW, plotH); } catch (e) {}
   grfSmaBilgiGuncelle();
 
   // Hedef kutusu
@@ -11444,6 +11621,41 @@ function grfCiz() {
       }
       ctx.restore();
       if (secFT) { grfNokta(ctx, xa, ya, 5, "#ffffff"); grfNokta(ctx, xb, yb, 5, "#ffffff"); grfNokta(ctx, x3, y3, 5, "#ffffff"); }
+    } else if (c.tip === "yay") {
+      var secY = (i === GRF.secili);
+      var yx3 = grfX((typeof c.t3 === "number") ? c.t3 : c.t2), yy3 = grfY((typeof c.p3 === "number") ? c.p3 : c.p2);
+      if (yx3 === null || yy3 === null) continue;
+      var stYay = grfStil(c, "#38bdf8", 2, secY, 1.5);
+      var ynk = grfYayNoktalar(xa, ya, xb, yb, yx3, yy3), yq;
+      var yDolgu = (typeof c.dolgu === "number") ? c.dolgu / 100 : 0.08;
+      ctx.beginPath(); ctx.moveTo(ynk[0][0], ynk[0][1]);
+      for (yq = 1; yq < ynk.length; yq++) ctx.lineTo(ynk[yq][0], ynk[yq][1]);
+      ctx.closePath(); ctx.fillStyle = grfRgba(stYay.renk, yDolgu); ctx.fill();
+      ctx.strokeStyle = stYay.renk; ctx.lineWidth = stYay.kal; ctx.setLineDash(stYay.dash);
+      ctx.beginPath(); ctx.moveTo(ynk[0][0], ynk[0][1]);
+      for (yq = 1; yq < ynk.length; yq++) ctx.lineTo(ynk[yq][0], ynk[yq][1]);
+      ctx.stroke(); ctx.setLineDash([]);
+      if (secY) { grfNokta(ctx, xa, ya, 5, "#ffffff"); grfNokta(ctx, xb, yb, 5, "#ffffff"); grfNokta(ctx, yx3, yy3, 5, "#ffffff"); }
+    } else if (c.tip === "pozisyon") {
+      var secP = (i === GRF.secili);
+      var pP3 = grfPozP3(c), pyT2 = grfY(pP3);
+      if (pyT2 === null) continue;
+      var pL2 = Math.min(xa, xb), pW2 = Math.max(Math.abs(xb - xa), 2);
+      var rr = (c.p1 - c.p2) !== 0 ? (pP3 - c.p1) / (c.p1 - c.p2) : 0;
+      var longMu = c.p2 < c.p1, hedefOk = rr > 0;
+      ctx.fillStyle = hedefOk ? "rgba(34,197,94,0.18)" : "rgba(148,163,184,0.15)";
+      ctx.fillRect(pL2, Math.min(ya, pyT2), pW2, Math.abs(pyT2 - ya));
+      ctx.fillStyle = "rgba(239,68,68,0.18)";
+      ctx.fillRect(pL2, Math.min(ya, yb), pW2, Math.abs(yb - ya));
+      ctx.lineWidth = secP ? 2 : 1.2; ctx.setLineDash([]);
+      ctx.strokeStyle = "#e2e8f0"; ctx.beginPath(); ctx.moveTo(pL2, ya); ctx.lineTo(pL2 + pW2, ya); ctx.stroke();
+      ctx.strokeStyle = "#f87171"; ctx.beginPath(); ctx.moveTo(pL2, yb); ctx.lineTo(pL2 + pW2, yb); ctx.stroke();
+      ctx.strokeStyle = hedefOk ? "#4ade80" : "#94a3b8"; ctx.beginPath(); ctx.moveTo(pL2, pyT2); ctx.lineTo(pL2 + pW2, pyT2); ctx.stroke();
+      var yzS = (c.p2 - c.p1) / c.p1 * 100, yzH = (pP3 - c.p1) / c.p1 * 100;
+      grfEtiket(ctx, "Hedef " + fiyatEtiketFormatla(pP3) + "  (" + (yzH >= 0 ? "+" : "") + yzH.toFixed(2) + "%)  R:R " + rr.toFixed(2), pL2 + 4, pyT2 + (pyT2 < ya ? 10 : -10), hedefOk ? "#4ade80" : "#94a3b8", false);
+      grfEtiket(ctx, (longMu ? "LONG " : "SHORT ") + fiyatEtiketFormatla(c.p1), pL2 + 4, ya, "#e2e8f0", false);
+      grfEtiket(ctx, "Stop " + fiyatEtiketFormatla(c.p2) + "  (" + (yzS >= 0 ? "+" : "") + yzS.toFixed(2) + "%)", pL2 + 4, yb + (yb > ya ? 10 : -10), "#f87171", false);
+      if (secP) { grfNokta(ctx, xa, ya, 5, "#ffffff"); grfNokta(ctx, xb, yb, 5, "#ffffff"); grfNokta(ctx, xb, pyT2, 5, "#ffffff"); }
     } else if (c.tip === "kanal") {
       var dpv = c.dp || 0, kb1 = grfY(c.p1 + dpv), kb2 = grfY(c.p2 + dpv);
       if (kb1 === null || kb2 === null) continue;
