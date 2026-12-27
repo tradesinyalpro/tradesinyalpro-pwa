@@ -4698,7 +4698,7 @@ function golgeKart(s, odaAd, botAnahtar, atrMi) {
   else if (s.durum === "tp") { rozet = "Hedef " + golgeUsdt(s.pnl); renk = "#22c55e"; }
   else { rozet = "Stop " + golgeUsdt(s.pnl); renk = "#ef4444"; }
   var ana = { aktif: "Açık", tp: "Hedef", stop: "Stop" }[s.ana_durum] || "-";
-  return '<div class="signal-card" style="margin-bottom:8px">' +
+  return '<div class="signal-card ' + (s.yon === "LONG" ? "long" : "short") + '" style="margin-bottom:8px">' +
     '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
       '<div><div style="font-size:14px;font-weight:600">#' + tlEsc(s.sembol) + ' <span style="font-size:11px;color:#64748b">(' + tlEsc(s.yon) + ' · ' + tlEsc(odaAd) + ')</span></div>' +
       '<div style="font-size:10px;color:#64748b;margin-top:2px">' + tlEsc(s.zaman) + (s.sonuc_zamani ? ' → ' + tlEsc(s.sonuc_zamani) : '') + '</div></div>' +
