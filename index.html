@@ -10337,6 +10337,53 @@ function grfAyarDegis(alan, deger) {
   grfCizimKaydet(); GRF.versiyon++;
   grfAyarCiz();
 }
+// ---------- Koordinatlar: cizimin noktalarini fiyat ve zaman olarak elle yazma ----------
+function grfKoorNoktalar(c) {
+  var tip = c.tip;
+  if (tip === "yatay") return [{ e: "Fiyat", p: "p1" }];
+  if (tip === "trend" || tip === "fib") return [{ e: "Nokta 1", t: "t1", p: "p1" }, { e: "Nokta 2", t: "t2", p: "p2" }];
+  if (tip === "dikdortgen") return [{ e: "Köşe 1", t: "t1", p: "p1" }, { e: "Köşe 2", t: "t2", p: "p2" }];
+  if (tip === "kanal") return [{ e: "Nokta 1", t: "t1", p: "p1" }, { e: "Nokta 2", t: "t2", p: "p2" }, { e: "Paralel çizgi fiyatı", dpf: true }];
+  if (tip === "fibtrend") return [{ e: "Nokta 1", t: "t1", p: "p1" }, { e: "Nokta 2", t: "t2", p: "p2" }, { e: "Nokta 3", t: "t3", p: "p3" }];
+  return [];
+}
+function grfKoorZamanYaz(t) {
+  var d = new Date(t * 1000), i2 = function(n) { return String(n).padStart(2, "0"); };
+  return d.getUTCFullYear() + "-" + i2(d.getUTCMonth() + 1) + "-" + i2(d.getUTCDate()) + "T" + i2(d.getUTCHours()) + ":" + i2(d.getUTCMinutes());
+}
+function grfKoorFiyat(alan, deger) {
+  var c = GRF.cizimler[GRF.ayarIdx];
+  if (!c) return;
+  var v = parseFloat(String(deger).replace(",", "."));
+  if (!isFinite(v) || v <= 0) { grfAyarCiz(); return; }
+  if (alan === "dpf") c.dp = v - c.p1; else c[alan] = v;
+  grfCizimKaydet(); GRF.versiyon++;
+  grfAyarCiz();
+}
+function grfKoorZaman(alan, deger) {
+  var c = GRF.cizimler[GRF.ayarIdx];
+  if (!c) return;
+  var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(deger || "");
+  if (!m) { grfAyarCiz(); return; }
+  c[alan] = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) / 1000;
+  grfCizimKaydet(); GRF.versiyon++;
+  grfAyarCiz();
+}
+function grfKoorHtml(c) {
+  var nk = grfKoorNoktalar(c);
+  if (!nk.length) return "";
+  var st = 'padding:6px;border-radius:8px;border:1px solid #334155;background:#0c1424;color:#e2e8f0;font-size:14px;box-sizing:border-box';
+  var h = '<div style="font-size:12px;color:#94a3b8;margin-bottom:6px">Koordinatlar</div><div style="margin-bottom:14px">';
+  nk.forEach(function(q) {
+    var fiyat = q.dpf ? (c.p1 + (c.dp || 0)) : c[q.p];
+    var alan = q.dpf ? "dpf" : q.p;
+    h += '<div style="margin-bottom:8px"><div style="font-size:11.5px;color:#64748b;margin-bottom:3px">' + q.e + '</div><div style="display:flex;gap:6px">' +
+      '<input type="number" step="any" value="' + fiyat + '" onchange="grfKoorFiyat(\'' + alan + '\',this.value)" style="flex:1;min-width:0;' + st + '">';
+    if (q.t) h += '<input type="datetime-local" value="' + grfKoorZamanYaz(c[q.t]) + '" onchange="grfKoorZaman(\'' + q.t + '\',this.value)" style="flex:1.3;min-width:0;' + st + '">';
+    h += '</div></div>';
+  });
+  return h + '</div>';
+}
 function grfSevHazir(c) {
   if (!Array.isArray(c.sev) || !c.sev.length) c.sev = grfSeviyeVarsayilan(c.tip);
   return c.sev;
@@ -10448,6 +10495,7 @@ function grfAyarCiz() {
     h += '<div style="font-size:12px;color:#94a3b8;margin-bottom:6px">Dolgu koyuluğu: %' + Math.round(dg) + '</div>' +
       '<input type="range" min="0" max="60" step="1" value="' + dg + '" oninput="grfAyarDegis(\'dolgu\',parseInt(this.value,10))" style="width:100%;margin-bottom:14px">';
   }
+  h += grfKoorHtml(c);
   h += '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="bot-btn" id="grf-ayar-vars" onclick="grfAyarVarsayilanYap()" style="flex:1">Yeni çizimlere uygula</button>' +
     '<button type="button" class="bot-btn" onclick="grfAyarSifirla()" style="flex:1">Sıfırla</button></div>' +
     '<button type="button" class="bot-btn active" onclick="grfAyarKapat()" style="width:100%;margin-top:10px;padding:9px">Tamam</button></div>';
