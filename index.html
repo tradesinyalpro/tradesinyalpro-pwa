@@ -11296,7 +11296,7 @@ function grfOtoCiz(ctx, plotW, plotH) {
         var rk = sev[i] === 0.618 ? "#fbbf24" : "#94a3b8";
         ctx.strokeStyle = rk; ctx.lineWidth = 1; ctx.setLineDash(sev[i] === 0 || sev[i] === 1 ? [] : [3, 3]);
         ctx.beginPath(); ctx.moveTo(xs, yy); ctx.lineTo(plotW, yy); ctx.stroke(); ctx.setLineDash([]);
-        grfEtiket(ctx, sev[i] + "  " + fiyatEtiketFormatla(fy), xs + 4, yy - 8, rk, false);
+        grfEtiket(ctx, sev[i] + "  " + fiyatEtiketFormatla(fy), plotW - 4, yy - 8, rk, true);
       }
     }
   }
