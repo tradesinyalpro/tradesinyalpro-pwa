@@ -681,7 +681,9 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
 #grafik .grf-eski{display:none!important}
 #grf-ust-satir{flex-wrap:wrap;row-gap:6px}
 .grf-mb{padding:5px 10px!important;font-size:12.5px!important;white-space:nowrap}
+#grafik.grf-tam #grf-teknik{display:none}
 @media (max-width:700px){
+#grafik.grf-tam #grf-24s{display:none}
 #grafik.grf-tam{padding:3px 5px!important}
 #grafik.grf-tam #grf-ust-satir{gap:4px!important;row-gap:3px!important;margin-bottom:3px!important}
 #grafik.grf-tam #grf-x-btn{padding:2px 9px!important;font-size:13px!important}
@@ -845,6 +847,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
       <div id="grf-lab-liste"></div>
     </div>
     <div id="grf-hedef-bilgi" class="grf-gizle"></div>
+    <div id="grf-teknik"></div>
     <div id="grf-tablo" class="grf-gizle"></div>
   </div>
 
@@ -9087,6 +9090,8 @@ function grfCbIkon(ad) {
     olcum: '<rect x="2.5" y="7" width="15" height="6" rx="1" transform="rotate(-35 10 10)"/><path d="M6 11.5l1 -1M9 9l1.2 -1.2M12 6.8l1 -1" transform="rotate(0)"/>',
     geri: '<path d="M7 5L3.5 8.5 7 12"/><path d="M4 8.5h8a4 4 0 010 8H8"/>',
     sigdir: '<path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/>',
+    goz: '<path d="M1.5 10S5 4.5 10 4.5 18.5 10 18.5 10 15 15.5 10 15.5 1.5 10 1.5 10z"/><circle cx="10" cy="10" r="2.6"/>',
+    kamera: '<path d="M2.5 6.5h3l1.3-2h6.4l1.3 2h3v9h-15z"/><circle cx="10" cy="11" r="3"/>',
     sil: '<path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10"/>',
     temizle: '<path d="M3 17l5-5M7 4l9 9-4 4-9-9z"/>'
   };
@@ -9108,6 +9113,8 @@ function grfCbKur() {
   h += '<button type="button" class="grf-cb-b" title="Çizimlere sığdır" onclick="grfEskiBtn(\'#grf-arac-alani button[onclick*=grfCizimeSigdir]\').click()">' + grfCbIkon("sigdir") + '</button>';
   h += '<button type="button" class="grf-cb-b" id="grf-cb-ayar" title="Seçili çizimin ayarları (renk, kalınlık, tür)" style="display:none" onclick="grfAyarAcSecili()">' + grfCbIkon("ayar") + '</button>';
   h += '<button type="button" class="grf-cb-b" id="grf-cb-sil" title="Seçili çizimi sil" style="display:none;color:#f87171" onclick="grfSeciliSil()">' + grfCbIkon("sil") + '</button>';
+  h += '<button type="button" class="grf-cb-b" id="grf-cb-goz" title="Çizimleri gizle / göster" onclick="grfGozToggle()">' + grfCbIkon("goz") + '</button>';
+  h += '<button type="button" class="grf-cb-b" title="Ekran görüntüsü al" onclick="grfEkranGoruntusu()">' + grfCbIkon("kamera") + '</button>';
   h += '<button type="button" class="grf-cb-b" title="Tüm çizimleri temizle" onclick="grfEskiBtn(\'#grf-arac-alani button[onclick*=grfTemizle]\').click()">' + grfCbIkon("temizle") + '</button>';
   document.getElementById("grf-cb-liste").innerHTML = h;
   try {
@@ -9243,6 +9250,12 @@ function grfMenuDoldur(ad) {
     h += grfMenuSatir("VWAP (günlük)", !!GRF.gost.vwap, "grfGostToggle('vwap')", true);
     h += grfMenuSatir("ATR 14 (alt şeritte çizgi)", !!GRF.gost.atr, "grfGostToggle('atr')", true);
     h += grfMenuSatir("Hacim profili (görünen aralık)", !!GRF.gost.hprof, "grfGostToggle('hprof')", true);
+    h += '<div class="grf-ms-bas">Otomatik Çiz</div>';
+    h += grfMenuSatir("Hepsini aç / kapat", !!(GRF.oto.fvg && GRF.oto.choch && GRF.oto.ob && GRF.oto.fib), "grfOtoToggle('hepsi')", true);
+    h += grfMenuSatir("FVG (fiyat boşluğu)", !!GRF.oto.fvg, "grfOtoToggle('fvg')", true);
+    h += grfMenuSatir("CHoCH (trend değişimi)", !!GRF.oto.choch, "grfOtoToggle('choch')", true);
+    h += grfMenuSatir("Order Block", !!GRF.oto.ob, "grfOtoToggle('ob')", true);
+    h += grfMenuSatir("Otomatik Fibonacci", !!GRF.oto.fib, "grfOtoToggle('fib')", true);
     if (grfLabAdminMi()) {
       h += '<div class="grf-ms-bas">🧪 Gelişmiş (Yönetici)</div>';
       bt = document.querySelectorAll("#grf-lab-satir button[data-lab]");
@@ -9408,6 +9421,7 @@ function grfRsiSeciliAyarla(i) {
   GRF.versiyon++;
 }
 function grfRsiCizimBul(px, py, tol) {
+  if (GRF.cizGizli) return -1;
   var en = -1, ed = tol;
   for (var i = 0; i < GRF.rsiCizimler.length; i++) {
     var c = GRF.rsiCizimler[i], x1 = grfRsiX(c.t1), y1 = grfRsiY(c.p1), x2 = grfRsiX(c.t2), y2 = grfRsiY(c.p2);
@@ -9773,7 +9787,7 @@ function grfRsiCiz() {
   var rts = GRF.rsiChart.timeScale(), ph = h - ((rts.height && rts.height()) || 26);
   var ry = document.getElementById("grf-rsi-yakala");
   if (ry) { ry.style.width = pw + "px"; ry.style.height = ph + "px"; }
-  var lst = GRF.rsiCizimler.slice();
+  var lst = GRF.cizGizli ? [] : GRF.rsiCizimler.slice();
   if (GRF.rsiGecici) lst.push(GRF.rsiGecici);
   c.save();
   c.beginPath(); c.rect(0, 0, pw, ph); c.clip();
@@ -10089,7 +10103,7 @@ function grfSonCoinCiz() {
 }
 
 function grfCoinSec(sembol) {
-  GRF.coin = sembol;
+  GRF.coin = sembol; GRF.tekSon = 0;
   var ksb = document.getElementById("grf-kart-sev-btn");
   if (ksb && GRF.kartSev && GRF.kartSev.coin !== sembol) ksb.style.display = "none";
   else if (ksb && GRF.kartSev) ksb.style.display = "";
@@ -10104,7 +10118,7 @@ function grfCoinSec(sembol) {
 }
 
 function grfZamanSec(z, el) {
-  GRF.zaman = z;
+  GRF.zaman = z; GRF.tekSon = 0;
   var b = document.querySelectorAll("#grf-zaman-alani .bot-btn");
   for (var i = 0; i < b.length; i++) b[i].classList.remove("active");
   el.classList.add("active");
@@ -10401,6 +10415,7 @@ function grfPlanHesapla() {
 
 // ---------- Funding orani (Binance futures premiumIndex, istek basina 1 agirlik) ----------
 function grfFundingCek(coin) {
+  try { grfH24Cek(coin); } catch (e) {}
   if (GRF.fundingCoin !== coin) GRF.funding = null;
   GRF.fundingCoin = coin;
   var xhr = new XMLHttpRequest();
@@ -10436,7 +10451,8 @@ function grfBilgiYaz() {
   var m = GRF.mumlar, n = m.length;
   if (!n) return;
   var son = m[n - 1].close;
-  b.innerHTML = '<b style="color:#e2e8f0;font-size:15px">' + fiyatEtiketFormatla(son) + '</b>' + grfFundingHtml();
+  b.innerHTML = '<b style="color:#e2e8f0;font-size:15px">' + fiyatEtiketFormatla(son) + '</b>' + grfFundingHtml() + grfH24Html();
+  try { grfTeknikYaz(); } catch (e) {}
   if (!hb) return;
   if (!GRF.hedefAcik) { hb.innerHTML = ""; return; }
   var p = grfPlanHesapla();
@@ -10455,6 +10471,7 @@ function grfBilgiYaz() {
 
 // ---------- Cizim araclari ----------
 function grfAracSec(a, el) {
+  if (a !== "sec" && GRF.cizGizli) grfGozToggle();
   GRF.arac = a;
   GRF.gecici = null;
   GRF.kanalAdim = 0;
@@ -11149,6 +11166,358 @@ function grfHprofCiz(ctx, c, xa, xb, sec) {
   }
   grfEtiket(ctx, "Hacim " + grfHacimYaz(toplam) + "  ·  " + (i1 - i0 + 1) + " mum", sol + 4, yH - 10 < 10 ? yH + 10 : yH - 10, "#93c5fd", false);
 }
+// ---------- Otomatik Ciz: FVG, CHoCH, Order Block, otomatik Fibonacci ----------
+GRF.oto = { fvg: false, choch: false, ob: false, fib: false };
+try { var okk = JSON.parse(localStorage.getItem("grf_oto") || "null"); if (okk) for (var okey in GRF.oto) if (okk[okey] === true) GRF.oto[okey] = true; } catch (e) {}
+function grfOtoToggle(ad) {
+  var o = GRF.oto;
+  if (ad === "hepsi") { var hepsi = o.fvg && o.choch && o.ob && o.fib; o.fvg = o.choch = o.ob = o.fib = !hepsi; }
+  else o[ad] = !o[ad];
+  try { localStorage.setItem("grf_oto", JSON.stringify(o)); } catch (e) {}
+  GRF.versiyon++;
+  try { grfMenuDoldur("ind"); } catch (e) {}
+}
+function grfOtoPivotlar(m, L) {
+  var n = m.length, out = [], p, i;
+  for (p = L; p < n - L; p++) {
+    var ph = true, pl = true;
+    for (i = p - L; i <= p + L; i++) {
+      if (i === p) continue;
+      if (m[i].high >= m[p].high && !(i < p && m[i].high === m[p].high)) ph = false;
+      if (m[i].low <= m[p].low && !(i < p && m[i].low === m[p].low)) pl = false;
+    }
+    if (ph) out.push({ idx: p, tip: 1, v: m[p].high });
+    if (pl) out.push({ idx: p, tip: -1, v: m[p].low });
+  }
+  return out;
+}
+function grfOtoHesapla() {
+  var m = GRF.mumlar, n = m.length, o = GRF.oto;
+  if (n < 30 || (!o.fvg && !o.choch && !o.ob && !o.fib)) return null;
+  var s = m[n - 1];
+  var anahtar = GRF.coin + "|" + GRF.zaman + "|" + n + "|" + s.close + "|" + s.high + "|" + s.low + "|" + o.fvg + o.choch + o.ob + o.fib;
+  if (GRF.otoV && GRF.otoAnahtar === anahtar) return GRF.otoV;
+  var v = {}, i, j;
+  if (o.fvg) {
+    var at = grfAtrDizisi(m, 14), liste = [];
+    for (i = 2; i < n; i++) {
+      var a = at[i] || 0, g;
+      if (m[i - 2].high < m[i].low) {
+        g = m[i].low - m[i - 2].high;
+        if (g >= 0.3 * a) liste.push({ idx: i - 1, hi: m[i].low, lo: m[i - 2].high, yon: 1, kapandi: false, son: i });
+      } else if (m[i - 2].low > m[i].high) {
+        g = m[i - 2].low - m[i].high;
+        if (g >= 0.3 * a) liste.push({ idx: i - 1, hi: m[i - 2].low, lo: m[i].high, yon: -1, kapandi: false, son: i });
+      }
+    }
+    for (i = 0; i < liste.length; i++) {
+      var f = liste[i];
+      for (j = f.son + 1; j < n; j++) {
+        if ((f.yon === 1 && m[j].low <= f.lo) || (f.yon === -1 && m[j].high >= f.hi)) { f.kapandi = true; break; }
+      }
+    }
+    v.fvg = liste.filter(function(x) { return !x.kapandi; }).slice(-5);
+  }
+  if (o.choch || o.ob) {
+    var y = grfLabYapi(m);
+    if (o.ob) v.ob = y.ob;
+    if (o.choch) {
+      var trend = 0, ch = [];
+      for (i = 0; i < y.bos.length; i++) {
+        var b = y.bos[i];
+        if (trend !== 0 && b.yon !== trend) ch.push(b);
+        trend = b.yon;
+      }
+      v.choch = ch.slice(-4);
+    }
+  }
+  if (o.fib) {
+    var pv = grfOtoPivotlar(m, 5);
+    if (pv.length >= 2) {
+      var p2 = pv[pv.length - 1], p1 = null;
+      for (i = pv.length - 2; i >= 0; i--) if (pv[i].tip !== p2.tip) { p1 = pv[i]; break; }
+      if (p1 && p1.idx !== p2.idx) v.fib = { p1: p1, p2: p2 };
+    }
+  }
+  GRF.otoV = v; GRF.otoAnahtar = anahtar;
+  return v;
+}
+function grfOtoCiz(ctx, plotW, plotH) {
+  var o = GRF.oto;
+  if (!o.fvg && !o.choch && !o.ob && !o.fib) return;
+  var v = grfOtoHesapla();
+  if (!v) return;
+  var ts = GRF.chart.timeScale(), i, x, x2, y, yu, yd;
+  ctx.lineJoin = "round";
+  if (v.fvg) {
+    for (i = 0; i < v.fvg.length; i++) {
+      var f = v.fvg[i];
+      yu = grfY(f.hi); yd = grfY(f.lo); x = ts.logicalToCoordinate(f.idx);
+      if (yu === null || yd === null || x === null) continue;
+      if (x < 0) x = 0;
+      ctx.fillStyle = f.yon === 1 ? "rgba(56,189,248,0.16)" : "rgba(244,114,182,0.16)";
+      ctx.fillRect(x, yu, plotW - x, yd - yu);
+      ctx.strokeStyle = f.yon === 1 ? "rgba(56,189,248,0.6)" : "rgba(244,114,182,0.6)"; ctx.lineWidth = 1;
+      ctx.strokeRect(x, yu, plotW - x, yd - yu);
+      grfEtiket(ctx, "FVG", plotW - 6, f.yon === 1 ? yd - 8 : yu + 8, f.yon === 1 ? "#38bdf8" : "#f472b6", true);
+    }
+  }
+  if (v.ob) {
+    for (i = 0; i < v.ob.length; i++) {
+      var ob = v.ob[i];
+      yu = grfY(ob.hi); yd = grfY(ob.lo); x = ts.logicalToCoordinate(ob.idx);
+      if (yu === null || yd === null || x === null) continue;
+      if (x < 0) x = 0;
+      ctx.fillStyle = ob.yon === 1 ? "rgba(34,197,94,0.18)" : "rgba(239,68,68,0.18)";
+      ctx.fillRect(x, yu, plotW - x, yd - yu);
+      ctx.strokeStyle = ob.yon === 1 ? "rgba(34,197,94,0.7)" : "rgba(239,68,68,0.7)"; ctx.lineWidth = 1;
+      ctx.strokeRect(x, yu, plotW - x, yd - yu);
+      grfEtiket(ctx, "Order Block", plotW - 6, ob.yon === 1 ? yd - 9 : yu + 9, ob.yon === 1 ? "#4ade80" : "#f87171", true);
+    }
+  }
+  if (v.choch) {
+    for (i = 0; i < v.choch.length; i++) {
+      var b = v.choch[i];
+      x = ts.logicalToCoordinate(b.p); x2 = ts.logicalToCoordinate(b.k); y = grfY(b.v);
+      if (x === null || x2 === null || y === null) continue;
+      var renk = b.yon === 1 ? "#4ade80" : "#f87171";
+      ctx.strokeStyle = renk; ctx.lineWidth = 1.2; ctx.setLineDash([5, 3]);
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x2, y); ctx.stroke(); ctx.setLineDash([]);
+      grfEtiket(ctx, "CHoCH", (x + x2) / 2 - 16, b.yon === 1 ? y - 8 : y + 8, renk, false);
+    }
+  }
+  if (v.fib) {
+    var P1 = v.fib.p1, P2 = v.fib.p2, sev = [0, 0.382, 0.5, 0.618, 0.786, 1], xs = ts.logicalToCoordinate(P2.idx);
+    if (xs !== null) {
+      if (xs < 0) xs = 0;
+      for (i = 0; i < sev.length; i++) {
+        var fy = P2.v + sev[i] * (P1.v - P2.v), yy = grfY(fy);
+        if (yy === null) continue;
+        var rk = sev[i] === 0.618 ? "#fbbf24" : "#94a3b8";
+        ctx.strokeStyle = rk; ctx.lineWidth = 1; ctx.setLineDash(sev[i] === 0 || sev[i] === 1 ? [] : [3, 3]);
+        ctx.beginPath(); ctx.moveTo(xs, yy); ctx.lineTo(plotW, yy); ctx.stroke(); ctx.setLineDash([]);
+        grfEtiket(ctx, sev[i] + "  " + fiyatEtiketFormatla(fy), xs + 4, yy - 8, rk, false);
+      }
+    }
+  }
+}
+
+// ---------- Teknik Analiz ozeti ----------
+GRF.tekZ = "";
+GRF.tekOnbellek = {};
+function grfTeknikHesap(m, h) {
+  var n = m.length, i, j;
+  if (n < 30) return null;
+  var c = [], hi = [], lo = [];
+  for (i = 0; i < n; i++) { c.push(m[i].close); hi.push(m[i].high); lo.push(m[i].low); }
+  var son = c[n - 1];
+  var sma = function(d, p, k) { var t = 0, q; for (q = k - p + 1; q <= k; q++) t += d[q]; return t / p; };
+  var emaDizi = function(d, p) { var a = 2 / (p + 1), e = d[0], o = [e], q; for (q = 1; q < d.length; q++) { e = d[q] * a + e * (1 - a); o.push(e); } return o; };
+  var osc = [], ma = [], hac = [];
+  var yon = function(arr, ad, dir) { arr.push({ ad: ad, y: dir }); };
+  // RSI 14
+  var kz = 0, kb = 0;
+  for (i = 1; i <= 14; i++) { var d0 = c[i] - c[i - 1]; if (d0 > 0) kz += d0; else kb -= d0; }
+  var ag = kz / 14, al = kb / 14;
+  for (i = 15; i < n; i++) { var d1 = c[i] - c[i - 1]; ag = (ag * 13 + Math.max(d1, 0)) / 14; al = (al * 13 + Math.max(-d1, 0)) / 14; }
+  var rsi = al === 0 ? 100 : 100 - 100 / (1 + ag / al);
+  yon(osc, "RSI 14", rsi < 30 ? 1 : (rsi > 70 ? -1 : 0));
+  // Stokastik %K (14,3)
+  var kdz = [];
+  for (i = 13; i < n; i++) {
+    var hh = -Infinity, ll = Infinity;
+    for (j = i - 13; j <= i; j++) { if (hi[j] > hh) hh = hi[j]; if (lo[j] < ll) ll = lo[j]; }
+    kdz.push(hh === ll ? 50 : (c[i] - ll) / (hh - ll) * 100);
+  }
+  var stk = kdz.length >= 3 ? (kdz[kdz.length - 1] + kdz[kdz.length - 2] + kdz[kdz.length - 3]) / 3 : 50;
+  yon(osc, "Stokastik", stk < 20 ? 1 : (stk > 80 ? -1 : 0));
+  // CCI 20
+  var tp = [];
+  for (i = 0; i < n; i++) tp.push((hi[i] + lo[i] + c[i]) / 3);
+  var tpo = sma(tp, 20, n - 1), md = 0;
+  for (i = n - 20; i < n; i++) md += Math.abs(tp[i] - tpo);
+  md /= 20;
+  var cci = md === 0 ? 0 : (tp[n - 1] - tpo) / (0.015 * md);
+  yon(osc, "CCI 20", cci < -100 ? 1 : (cci > 100 ? -1 : 0));
+  // Williams %R 14
+  var h14 = -Infinity, l14 = Infinity;
+  for (i = n - 14; i < n; i++) { if (hi[i] > h14) h14 = hi[i]; if (lo[i] < l14) l14 = lo[i]; }
+  var wr = h14 === l14 ? -50 : (h14 - son) / (h14 - l14) * -100;
+  yon(osc, "Williams %R", wr < -80 ? 1 : (wr > -20 ? -1 : 0));
+  // Momentum 10
+  yon(osc, "Momentum 10", son - c[n - 11] > 0 ? 1 : (son - c[n - 11] < 0 ? -1 : 0));
+  // MACD
+  var e12 = emaDizi(c, 12), e26 = emaDizi(c, 26), mc = [];
+  for (i = 0; i < n; i++) mc.push(e12[i] - e26[i]);
+  var sg = emaDizi(mc, 9);
+  yon(osc, "MACD", mc[n - 1] > sg[n - 1] ? 1 : (mc[n - 1] < sg[n - 1] ? -1 : 0));
+  // Hareketli ortalamalar
+  var per = [10, 20, 50, 100, 200];
+  for (i = 0; i < per.length; i++) {
+    if (n >= per[i]) {
+      var s1 = sma(c, per[i], n - 1);
+      yon(ma, "SMA " + per[i], son > s1 ? 1 : (son < s1 ? -1 : 0));
+      var e1 = emaDizi(c, per[i])[n - 1];
+      yon(ma, "EMA " + per[i], son > e1 ? 1 : (son < e1 ? -1 : 0));
+    }
+  }
+  // Hacim bazli
+  if (h && h.length === n) {
+    var obv = [0];
+    for (i = 1; i < n; i++) obv.push(obv[i - 1] + (c[i] > c[i - 1] ? h[i] : (c[i] < c[i - 1] ? -h[i] : 0)));
+    var obvO = sma(obv, 20, n - 1);
+    yon(hac, "OBV", obv[n - 1] > obvO ? 1 : (obv[n - 1] < obvO ? -1 : 0));
+    var pv = 0, vs = 0, key = null;
+    for (i = 0; i < n; i++) {
+      var kk = grfLabGunAnahtar(m[i].time);
+      if (kk !== key) { key = kk; pv = 0; vs = 0; }
+      pv += tp[i] * h[i]; vs += h[i];
+    }
+    var vw = vs > 0 ? pv / vs : son;
+    yon(hac, "VWAP", son > vw ? 1 : (son < vw ? -1 : 0));
+    var pos = 0, neg = 0;
+    for (i = n - 14; i < n; i++) { var mf = tp[i] * h[i]; if (tp[i] > tp[i - 1]) pos += mf; else if (tp[i] < tp[i - 1]) neg += mf; }
+    var mfi = neg === 0 ? 100 : 100 - 100 / (1 + pos / neg);
+    yon(hac, "MFI 14", mfi < 20 ? 1 : (mfi > 80 ? -1 : 0));
+    var mfv = 0, vt = 0;
+    for (i = n - 20; i < n; i++) { var rg = hi[i] - lo[i]; mfv += rg === 0 ? 0 : ((c[i] - lo[i]) - (hi[i] - c[i])) / rg * h[i]; vt += h[i]; }
+    var cmf = vt === 0 ? 0 : mfv / vt;
+    yon(hac, "CMF 20", cmf > 0.05 ? 1 : (cmf < -0.05 ? -1 : 0));
+  }
+  return { osc: osc, ma: ma, hac: hac };
+}
+function grfTeknikSay(arr) {
+  var y = 0, a = 0, nt = 0, i;
+  for (i = 0; i < arr.length; i++) { if (arr[i].y > 0) y++; else if (arr[i].y < 0) a++; else nt++; }
+  return { y: y, a: a, n: nt, t: arr.length };
+}
+function grfTeknikEtiket(s) {
+  if (!s.t) return ["—", "#64748b"];
+  var sk = (s.y - s.a) / s.t;
+  if (sk > 0.5) return ["Güçlü yukarı", "#22c55e"];
+  if (sk > 0.1) return ["Yukarı", "#4ade80"];
+  if (sk >= -0.1) return ["Nötr", "#fbbf24"];
+  if (sk >= -0.5) return ["Aşağı", "#fb923c"];
+  return ["Güçlü aşağı", "#ef4444"];
+}
+function grfTeknikZamanSec(z) {
+  GRF.tekZ = z;
+  GRF.tekSon = 0;
+  grfTeknikYaz(true);
+}
+function grfTeknikYaz(zorla) {
+  var kap = document.getElementById("grf-teknik");
+  if (!kap || GRF.tam) return;
+  var simdi = Date.now();
+  if (!zorla && GRF.tekSon && simdi - GRF.tekSon < 5000) return;
+  GRF.tekSon = simdi;
+  if (!GRF.tekZ) { grfTeknikCiz(kap, GRF.mumlar, GRF.hacimler, "Grafikteki zaman dilimi"); return; }
+  var kayit = GRF.tekOnbellek[GRF.coin + "|" + GRF.tekZ];
+  if (kayit && simdi - kayit.t < 60000) { grfTeknikCiz(kap, kayit.m, kayit.h, ""); return; }
+  var coin = GRF.coin, z = GRF.tekZ, xhr = new XMLHttpRequest();
+  xhr.open("GET", "https://fapi.binance.com/fapi/v1/klines?symbol=" + encodeURIComponent(coin) + "&interval=" + z + "&limit=300", true);
+  xhr.onload = function() {
+    if (xhr.status !== 200) return;
+    try {
+      var r = JSON.parse(xhr.responseText), m = [], h = [], i;
+      for (i = 0; i < r.length; i++) { m.push({ time: Math.floor(r[i][0] / 1000), open: +r[i][1], high: +r[i][2], low: +r[i][3], close: +r[i][4] }); h.push(+r[i][5]); }
+      GRF.tekOnbellek[coin + "|" + z] = { t: Date.now(), m: m, h: h };
+      if (coin === GRF.coin && z === GRF.tekZ) grfTeknikCiz(document.getElementById("grf-teknik"), m, h, "");
+    } catch (e) {}
+  };
+  xhr.send();
+}
+function grfTeknikCiz(kap, m, h, not) {
+  if (!kap) return;
+  var r = grfTeknikHesap(m, h), zl = [["", "Grafik"], ["15m", "15dk"], ["1h", "1sa"], ["4h", "4sa"], ["1d", "1g"]], zh = "", i;
+  for (i = 0; i < zl.length; i++) zh += '<button type="button" class="bot-btn' + (GRF.tekZ === zl[i][0] ? ' active' : '') + '" style="padding:3px 9px;font-size:11.5px" onclick="grfTeknikZamanSec(\'' + zl[i][0] + '\')">' + zl[i][1] + '</button>';
+  var bas = '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:8px"><b style="color:#e2e8f0;font-size:14px">Teknik Özet</b><span style="display:flex;gap:5px;flex-wrap:wrap">' + zh + '</span></div>';
+  if (!r) { kap.innerHTML = '<div style="border:1px solid #1e293b;border-radius:10px;padding:10px 12px;margin-top:10px;font-size:12.5px;color:#94a3b8">' + bas + 'Yeterli veri yok.</div>'; return; }
+  var all = r.osc.concat(r.ma, r.hac), sa = grfTeknikSay(all), ea = grfTeknikEtiket(sa);
+  var kutu = function(ad, arr) {
+    var s = grfTeknikSay(arr), e = grfTeknikEtiket(s);
+    return '<div style="flex:1;min-width:150px;background:#0f172a;border:1px solid #1e293b;border-radius:8px;padding:8px 10px"><div style="font-size:11.5px;color:#94a3b8">' + ad + '</div><div style="font-size:15px;font-weight:700;color:' + e[1] + '">' + e[0] + '</div>' +
+      '<div style="font-size:11px;margin-top:2px"><span style="color:#4ade80">Yukarı ' + s.y + '</span> · <span style="color:#fbbf24">Nötr ' + s.n + '</span> · <span style="color:#f87171">Aşağı ' + s.a + '</span></div></div>';
+  };
+  var pos = Math.max(2, Math.min(98, 50 + (sa.y - sa.a) / Math.max(1, sa.t) * 50));
+  var olcek = '<div style="position:relative;height:8px;border-radius:4px;background:linear-gradient(90deg,#ef4444,#fb923c,#fbbf24,#4ade80,#22c55e);margin:8px 0 4px"><div style="position:absolute;top:-3px;left:' + pos + '%;width:3px;height:14px;background:#fff;border-radius:2px;transform:translateX(-50%)"></div></div>';
+  kap.innerHTML = '<div style="border:1px solid #1e293b;border-radius:10px;padding:10px 12px;margin-top:10px">' + bas +
+    '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:stretch"><div style="flex:1;min-width:150px;display:flex;flex-direction:column;justify-content:center"><div style="font-size:17px;font-weight:800;color:' + ea[1] + '">' + ea[0] + '</div>' + olcek +
+    '<div style="font-size:11px;color:#94a3b8">Yukarı ' + sa.y + ' · Nötr ' + sa.n + ' · Aşağı ' + sa.a + '</div></div>' +
+    kutu("Osilatörler", r.osc) + kutu("Hareketli ortalamalar", r.ma) + kutu("Hacim bazlı", r.hac) + '</div>' +
+    '</div>';
+}
+
+// ---------- Cizimleri gizle (goz) ----------
+GRF.cizGizli = false;
+function grfGozToggle() {
+  GRF.cizGizli = !GRF.cizGizli;
+  if (GRF.cizGizli) { try { grfSeciliAyarla(-1); grfRsiSeciliAyarla(-1); } catch (e) {} }
+  var b = document.getElementById("grf-cb-goz");
+  if (b) b.classList.toggle("active", GRF.cizGizli);
+  GRF.versiyon++;
+}
+
+// ---------- Ekran goruntusu ----------
+function grfEkranGoruntusu() {
+  try {
+    var c1 = GRF.chart.takeScreenshot();
+    var kutu = document.getElementById("grf-kutu");
+    var dpr = c1.width / Math.max(1, kutu.clientWidth);
+    var rsi = (grfRsiGorunur() && GRF.rsiChart) ? GRF.rsiChart.takeScreenshot() : null;
+    var ust = Math.round(34 * dpr), out = document.createElement("canvas");
+    out.width = c1.width; out.height = ust + c1.height + (rsi ? rsi.height : 0);
+    var x = out.getContext("2d");
+    x.fillStyle = "#0a0f1e"; x.fillRect(0, 0, out.width, out.height);
+    x.drawImage(c1, 0, ust);
+    x.drawImage(GRF.canvas, 0, ust, c1.width, c1.height);
+    if (rsi) {
+      x.drawImage(rsi, 0, ust + c1.height);
+      var rc = document.getElementById("grf-rsi-canvas");
+      if (rc && rc.width) x.drawImage(rc, 0, ust + c1.height, rsi.width, rsi.height);
+    }
+    var zl = { "1m": "1 Dk", "5m": "5 Dk", "15m": "15 Dk", "1h": "1 Saat", "4h": "4 Saat", "1d": "Günlük", "1w": "Haftalık" };
+    var d = new Date();
+    var tarih = ("0" + d.getDate()).slice(-2) + "." + ("0" + (d.getMonth() + 1)).slice(-2) + "." + d.getFullYear() + " " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+    x.fillStyle = "#e2e8f0"; x.font = "bold " + Math.round(15 * dpr) + "px sans-serif"; x.textBaseline = "middle";
+    x.fillText(GRF.coin + " · " + (zl[GRF.zaman] || GRF.zaman) + " · " + tarih, Math.round(10 * dpr), Math.round(17 * dpr));
+    x.fillStyle = "#94a3b8"; x.font = Math.round(12 * dpr) + "px sans-serif"; x.textAlign = "right";
+    x.fillText("tradesinyal.pro", out.width - Math.round(10 * dpr), Math.round(17 * dpr));
+    out.toBlob(function(blob) {
+      if (!blob) return;
+      var ad = GRF.coin + "_" + GRF.zaman + ".png";
+      try {
+        var dosya = new File([blob], ad, { type: "image/png" });
+        if (navigator.canShare && navigator.canShare({ files: [dosya] }) && /Android|iPhone|iPad/i.test(navigator.userAgent)) { navigator.share({ files: [dosya], title: GRF.coin }).catch(function() {}); return; }
+      } catch (e) {}
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = ad;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function() { URL.revokeObjectURL(a.href); }, 4000);
+    }, "image/png");
+  } catch (e) {}
+}
+
+// ---------- 24 saatlik bilgi ----------
+function grfH24Cek(coin) {
+  var xhr = new XMLHttpRequest();
+  xhr.open("GET", "https://fapi.binance.com/fapi/v1/ticker/24hr?symbol=" + encodeURIComponent(coin), true);
+  xhr.onload = function() {
+    if (coin !== GRF.coin || xhr.status !== 200) return;
+    try {
+      var r = JSON.parse(xhr.responseText), y = parseFloat(r.highPrice), d = parseFloat(r.lowPrice), h = parseFloat(r.quoteVolume);
+      if (!isNaN(y) && !isNaN(d)) { GRF.h24 = { coin: coin, y: y, d: d, h: h }; grfBilgiYaz(); }
+    } catch (e) {}
+  };
+  xhr.send();
+}
+function grfH24Html() {
+  var k = GRF.h24;
+  if (!k || k.coin !== GRF.coin) return "";
+  var hh = isNaN(k.h) ? "" : " · Hacim $" + (k.h >= 1e9 ? (k.h / 1e9).toFixed(2) + " Mr" : (k.h >= 1e6 ? (k.h / 1e6).toFixed(1) + " Mn" : Math.round(k.h / 1e3) + " B"));
+  return '<div id="grf-24s" style="font-size:10.5px;color:#64748b;margin-top:2px;font-weight:400">24s Yüksek ' + fiyatEtiketFormatla(k.y) + ' · Düşük ' + fiyatEtiketFormatla(k.d) + hh + '</div>';
+}
+
 function grfUcNoktaliMi(t) { return t === "fibtrend" || t === "yay"; }
 function grfYayNoktalar(xa, ya, xb, yb, x3, y3) {
   var d = 2 * (xa * (yb - y3) + xb * (y3 - ya) + x3 * (ya - yb));
@@ -11305,6 +11674,7 @@ function grfNoktaSegmentUzaklik(px, py, x1, y1, x2, y2) {
 }
 
 function grfCizimBul(px, py, tol) {
+  if (GRF.cizGizli) return -1;
   var enYakin = -1, enUzak = tol || 12;
   for (var i = 0; i < GRF.cizimler.length; i++) {
     var c = GRF.cizimler[i], d = 9999;
@@ -11683,6 +12053,7 @@ function grfCiz() {
   try { grfLabCiz(ctx, plotW); } catch (e) {}
   try { grfGostCiz(ctx, plotW, plotH); } catch (e) {}
   try { grfKartSevCiz(ctx, plotW); } catch (e) {}
+  try { grfOtoCiz(ctx, plotW, plotH); } catch (e) {}
   grfSmaBilgiGuncelle();
 
   // Hedef kutusu
@@ -11718,7 +12089,7 @@ function grfCiz() {
   }
 
   // Kullanici cizimleri
-  var liste = GRF.cizimler.slice();
+  var liste = GRF.cizGizli ? [] : GRF.cizimler.slice();
   if (GRF.gecici) liste.push(GRF.gecici);
   for (i = 0; i < liste.length; i++) {
     var c = liste[i];
