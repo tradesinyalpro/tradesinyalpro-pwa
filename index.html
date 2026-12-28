@@ -9382,7 +9382,7 @@ function grfRsiDurumUygula() {
 function grfRsiToggle() {
   GRF.rsiAcik = !GRF.rsiAcik;
   try { localStorage.setItem("grf_rsi_acik", GRF.rsiAcik ? "1" : "0"); } catch (e) {}
-  if (!GRF.rsiAcik) { grfRsiSeciliAyarla(-1); if (GRF.arac === "rsitrend") grfAracSec("sec", null); }
+  if (!GRF.rsiAcik) { grfRsiSeciliAyarla(-1); if (GRF.arac === "rsitrend") grfAracSec(GRF.arac, null); }
   grfRsiDurumUygula();
   try { grfCbYenile(); } catch (e) {}
 }
@@ -9471,7 +9471,7 @@ function grfRsiEtkilesimKur() {
     grfStilUygulaVarsayilan(g);
     GRF.rsiCizimler.push(g);
     grfRsiKaydet();
-    grfAracSec("sec", null);
+    grfAracSec(GRF.arac, null);
   }
   y.addEventListener("pointerup", bitir);
   y.addEventListener("pointercancel", bitir);
@@ -11556,7 +11556,7 @@ function grfPointerDown(e) {
   if (GRF.arac === "yatay") {
     if (grfCizimEkle({ tip: "yatay", p1: n.p })) grfCizimKaydet();
     GRF.versiyon++;
-    grfAracSec("sec", null);
+    grfAracSec(GRF.arac, null);
     return;
   }
   GRF.surukleme = true;
@@ -11616,7 +11616,7 @@ function grfPointerUp(e) {
       }
       if (grfCizimEkle(g)) grfCizimKaydet();
     }
-    grfAracSec("sec", null);
+    grfAracSec(GRF.arac, null);
     return;
   }
   if (grfUcNoktaliMi(g.tip) && GRF.kanalAdim === 2) {
@@ -11625,7 +11625,7 @@ function grfPointerUp(e) {
     var ekF = grfCizimEkle({ tip: g.tip, t1: g.t1, p1: g.p1, t2: g.t2, p2: g.p2, t3: g.t3, p3: g.p3 });
     GRF.gecici = null; GRF.kanalAdim = 0;
     if (ekF) grfCizimKaydet();
-    grfAracSec("sec", null);
+    grfAracSec(GRF.arac, null);
     return;
   }
   if (g.tip === "kanal" && GRF.kanalAdim === 2) {
@@ -11634,7 +11634,7 @@ function grfPointerUp(e) {
     var ek = grfCizimEkle({ tip: "kanal", t1: g.t1, p1: g.p1, t2: g.t2, p2: g.p2, dp: g.dp });
     GRF.gecici = null; GRF.kanalAdim = 0;
     if (ek) grfCizimKaydet();
-    grfAracSec("sec", null);
+    grfAracSec(GRF.arac, null);
     return;
   }
   var x1 = grfX(g.t1), y1 = grfY(g.p1), x2 = grfX(g.t2), y2 = grfY(g.p2);
