@@ -11520,18 +11520,17 @@ function grfH24Html() {
 
 function grfUcNoktaliMi(t) { return t === "fibtrend" || t === "yay"; }
 function grfYayNoktalar(xa, ya, xb, yb, x3, y3) {
-  var d = 2 * (xa * (yb - y3) + xb * (y3 - ya) + x3 * (ya - yb));
-  if (Math.abs(d) < 1e-6) return [[xa, ya], [x3, y3], [xb, yb]];
-  var a2 = xa * xa + ya * ya, b2 = xb * xb + yb * yb, c2 = x3 * x3 + y3 * y3;
-  var ux = (a2 * (yb - y3) + b2 * (y3 - ya) + c2 * (ya - yb)) / d;
-  var uy = (a2 * (x3 - xb) + b2 * (xa - x3) + c2 * (xb - xa)) / d;
-  var r = Math.sqrt((xa - ux) * (xa - ux) + (ya - uy) * (ya - uy));
-  if (!isFinite(r) || r > 1e5) return [[xa, ya], [x3, y3], [xb, yb]];
-  var TP = Math.PI * 2;
-  var a1 = Math.atan2(ya - uy, xa - ux), aB = Math.atan2(yb - uy, xb - ux), aC = Math.atan2(y3 - uy, x3 - ux);
-  var dB = ((aB - a1) % TP + TP) % TP, dC = ((aC - a1) % TP + TP) % TP;
-  var sweep = dC <= dB ? dB : dB - TP, out = [], N = 48;
-  for (var k = 0; k <= N; k++) { var an = a1 + sweep * k / N; out.push([ux + r * Math.cos(an), uy + r * Math.sin(an)]); }
+  // TradingView tarzı: iki uç nokta tabandır, 3. nokta yüksekliği belirler; yay simetrik yarım elips (3. noktadan geçer)
+  var dx = xb - xa, dy = yb - ya, L = Math.sqrt(dx * dx + dy * dy);
+  if (!isFinite(L) || L < 1) return [[xa, ya], [x3, y3], [xb, yb]];
+  var ux = dx / L, uy = dy / L, nx = -uy, ny = ux, mx = (xa + xb) / 2, my = (ya + yb) / 2, a = L / 2;
+  var lx = (x3 - mx) * ux + (y3 - my) * uy, ly = (x3 - mx) * nx + (y3 - my) * ny;
+  var r = Math.min(Math.abs(lx) / a, 0.7);
+  var h = ly / Math.sqrt(1 - r * r), out = [], N = 48;
+  for (var k = 0; k <= N; k++) {
+    var th = Math.PI * k / N, cx = -a * Math.cos(th), sy = h * Math.sin(th);
+    out.push([mx + cx * ux + sy * nx, my + cx * uy + sy * ny]);
+  }
   return out;
 }
 function grfPozP3(c) { return (typeof c.p3 === "number") ? c.p3 : c.p1 + 2 * (c.p1 - c.p2); }
