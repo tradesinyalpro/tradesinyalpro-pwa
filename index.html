@@ -8706,7 +8706,7 @@ function grfKurulum() {
   GRF.yakala = c;
   c.addEventListener("pointerdown", grfPointerDown);
   c.addEventListener("pointermove", grfPointerMove);
-  c.addEventListener("pointerleave", function() { if (GRF.imlec) { GRF.imlec = null; GRF.versiyon++; } });
+  c.addEventListener("pointerleave", function() { if (GRF.imlec && !GRF.telNokta && !GRF.telBasili) { GRF.imlec = null; GRF.versiyon++; } });
   c.addEventListener("pointerup", grfPointerUp);
   c.addEventListener("pointercancel", grfPointerUp);
   c.addEventListener("wheel", grfTekerlek, { passive: false });
@@ -9406,7 +9406,7 @@ function grfRsiDurumUygula() {
 function grfRsiToggle() {
   GRF.rsiAcik = !GRF.rsiAcik;
   try { localStorage.setItem("grf_rsi_acik", GRF.rsiAcik ? "1" : "0"); } catch (e) {}
-  if (!GRF.rsiAcik) { grfRsiSeciliAyarla(-1); if (GRF.arac === "rsitrend") grfAracSec(GRF.arac, null); }
+  if (!GRF.rsiAcik) { grfRsiSeciliAyarla(-1); if (GRF.arac === "rsitrend") grfAracSec("sec", null); }
   grfRsiDurumUygula();
   try { grfCbYenile(); } catch (e) {}
 }
@@ -10499,6 +10499,7 @@ function grfAracSec(a, el) {
   GRF.arac = a;
   GRF.gecici = null;
   GRF.kanalAdim = 0;
+  GRF.telNokta = null; GRF.telP1 = null; GRF.telBasili = false; GRF.imlec = null;
   var b = document.querySelectorAll("#grf-arac-alani .bot-btn[data-arac]");
   for (var i = 0; i < b.length; i++) b[i].classList.toggle("active", b[i].getAttribute("data-arac") === a);
   var aktif = a !== "sec";
@@ -11559,6 +11560,17 @@ function grfYayNoktalar(xa, ya, xb, yb, x3, y3) {
 }
 function grfPozP3(c) { return (typeof c.p3 === "number") ? c.p3 : c.p1 + 2 * (c.p1 - c.p2); }
 
+function grfTelAracMi() {
+  return ["trend", "dikdortgen", "fib", "fibtrend", "hprof", "kanal", "olcum", "pozisyon", "yay"].indexOf(GRF.arac) >= 0;
+}
+
+// Telefonda ikinci dokunuşta çizgi, ilk noktadan parmağın GÖRELİ hareketi kadar uzar (parmak mumu kapatmasın)
+function grfTelOlay(e) {
+  if (e.pointerType !== "touch" || !GRF.telP1 || !GRF.telBas) return e;
+  var r = GRF.canvas.getBoundingClientRect();
+  return { clientX: r.left + GRF.telP1.sx + (e.clientX - GRF.telBas.x), clientY: r.top + GRF.telP1.sy + (e.clientY - GRF.telBas.y), ctrlKey: false, metaKey: false };
+}
+
 function grfPointerDown(e) {
   if (GRF.arac === "sec") return;
   var n = grfNoktaAl(e);
@@ -11577,6 +11589,23 @@ function grfPointerDown(e) {
     GRF.versiyon++;
     return;
   }
+  if (e.pointerType === "touch" && grfTelAracMi()) {
+    // TELEFON: 1) basılı tut: artı imleç (kesik çizgiler) parmağı izler, bırakınca yerinde kalır; 2) ikinci dokunuş ilk noktayı o imleçten başlatır, sürükleyince çizgi uzar
+    if (!GRF.telNokta) {
+      GRF.telP1 = null; GRF.telBasili = true; GRF.telAday = n;
+      GRF.imlec = { x: n.sx, y: n.sy };
+      GRF.versiyon++;
+      return;
+    }
+    var tp = GRF.telNokta;
+    GRF.telP1 = { sx: tp.sx, sy: tp.sy };
+    GRF.telBas = { x: e.clientX, y: e.clientY };
+    GRF.telNokta = null; GRF.imlec = null;
+    GRF.surukleme = true;
+    GRF.gecici = { tip: GRF.arac, t1: tp.t, p1: tp.p, t2: tp.t, p2: tp.p };
+    GRF.versiyon++;
+    return;
+  }
   if (GRF.arac === "yatay") {
     if (grfCizimEkle({ tip: "yatay", p1: n.p })) grfCizimKaydet();
     GRF.versiyon++;
@@ -11590,7 +11619,13 @@ function grfPointerDown(e) {
 }
 
 function grfPointerMove(e) {
-  if (GRF.arac === "olcum" || GRF.arac === "dikdortgen") {
+  if (e.pointerType === "touch" && GRF.telBasili) {
+    var nt = grfNoktaAl(e);
+    if (nt) { GRF.telAday = nt; GRF.imlec = { x: nt.sx, y: nt.sy }; GRF.versiyon++; }
+    if (e.cancelable) e.preventDefault();
+    return;
+  }
+  if ((GRF.arac === "olcum" || GRF.arac === "dikdortgen") && e.pointerType !== "touch") {
     // artı imleç (dikey+yatay kesik çizgi) hem başlamadan önce hem sürüklerken fareyi izler (mıknatıs açıksa mum ucuna oturur)
     var rc = GRF.canvas.getBoundingClientRect();
     var nn = grfNoktaAl(e);
@@ -11612,7 +11647,7 @@ function grfPointerMove(e) {
     return;
   }
   if (!GRF.surukleme || !GRF.gecici) return;
-  var n = grfNoktaAl(e);
+  var n = grfNoktaAl(grfTelOlay(e));
   if (!n) return;
   e.preventDefault();
   if (GRF.gecici.tip === "firca") {
@@ -11626,6 +11661,13 @@ function grfPointerMove(e) {
 }
 
 function grfPointerUp(e) {
+  if (GRF.telBasili) {
+    GRF.telBasili = false;
+    if (e.type === "pointercancel") { GRF.telAday = null; GRF.imlec = null; }
+    else if (GRF.telAday) GRF.telNokta = GRF.telAday;
+    GRF.versiyon++;
+    return;
+  }
   if (!GRF.surukleme || !GRF.gecici) return;
   GRF.surukleme = false;
   var g = GRF.gecici;
@@ -11686,7 +11728,7 @@ function grfPointerUp(e) {
   var eklendi = grfCizimEkle(g);
   GRF.gecici = null;
   if (eklendi) grfCizimKaydet();
-  grfAracSec("sec", null);
+  grfAracSec(GRF.arac, null);
 }
 
 function grfNoktaSegmentUzaklik(px, py, x1, y1, x2, y2) {
@@ -12273,10 +12315,14 @@ function grfCiz() {
     }
   }
   // Olcum araci seciliyken: TradingView / Veriler sekmesi gibi ARTI imlec (dikey + yatay kesik cizgi) ve eksen etiketleri
-  if ((GRF.arac === "olcum" || GRF.arac === "dikdortgen") && GRF.imlec) {
+  if (GRF.imlec && (GRF.arac === "olcum" || GRF.arac === "dikdortgen" || GRF.telBasili || GRF.telNokta)) {
     var ax = GRF.imlec.x, ay = GRF.imlec.y;
     ctx.strokeStyle = "rgba(226,232,240,0.45)"; ctx.lineWidth = 1; ctx.setLineDash([5, 4]);
     ctx.beginPath(); ctx.moveTo(0, ay); ctx.lineTo(plotW, ay); ctx.moveTo(ax, 0); ctx.lineTo(ax, plotH); ctx.stroke(); ctx.setLineDash([]);
+    if (GRF.telBasili || GRF.telNokta) {
+      ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(ax, ay, 5, 0, Math.PI * 2); ctx.stroke();
+    }
     var aFiyat = GRF.seri.coordinateToPrice(ay), aMantik = ts.coordinateToLogical(ax);
     if (aFiyat !== null) grfEtiket(ctx, fiyatEtiketFormatla(aFiyat), plotW - 4, Math.max(10, Math.min(plotH - 10, ay)), "#e2e8f0", true);
     if (aMantik !== null) {
