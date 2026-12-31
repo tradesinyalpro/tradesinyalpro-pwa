@@ -919,6 +919,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
       <button class="bot-btn" id="yonetici-alt-cekilis" onclick="yoneticiAltSekmeSec('cekilis')">Çekiliş</button>
       <button class="bot-btn" id="yonetici-alt-golge" onclick="yoneticiAltSekmeSec('golge')">Yeni Yapı</button>
       <button class="bot-btn" id="yonetici-alt-hizli" onclick="yoneticiAltSekmeSec('hizli')">⚡ Hızlı Giriş</button>
+      <button class="bot-btn" id="yonetici-alt-robot" onclick="yoneticiAltSekmeSec('robot')">🤖 Robot</button>
     </div>
 
     <div id="yonetici-cekilis-icerik" style="display:none">
@@ -980,6 +981,22 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
       <div id="hizli-durum"></div>
       <div id="hizli-gecmis"></div>
       <div id="hizli-olaylar"></div>
+    </div>
+
+    <div id="yonetici-robot-icerik" style="display:none">
+      <div style="background:#111827;border:1px solid #1e293b;border-radius:12px;padding:12px;margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <div style="font-size:14px;font-weight:700">🤖 Robot <span style="font-size:11px;color:#f59e0b;font-weight:600">(Yönetici)</span></div>
+          <button class="bot-btn" onclick="robotPanik()" style="background:#450a0a;border-color:#b91c1c;color:#fecaca;font-weight:700">Hepsini durdur ve kapat</button>
+        </div>
+        <div id="robot-baglanti" style="font-size:12.5px;margin-top:8px;color:#94a3b8">● Bağlantı denenmedi</div>
+        <div id="robot-gun" style="font-size:12.5px;margin-top:6px;color:#94a3b8"></div>
+      </div>
+      <div id="robot-odalar"></div>
+      <div id="robot-pozisyonlar"></div>
+      <div id="robot-kayitlar"></div>
+      <div id="robot-gecmis"></div>
+      <div id="robot-olaylar"></div>
     </div>
 
     <div id="yonetici-golge-icerik" style="display:none">
@@ -4265,6 +4282,9 @@ function yoneticiAltSekmeSec(tip) {
   document.getElementById("yonetici-alt-golge").classList.toggle("active", tip === "golge");
   document.getElementById("yonetici-golge-icerik").style.display = tip === "golge" ? "" : "none";
   if (tip !== "golge") golgeDurdur();
+  document.getElementById("yonetici-alt-robot").classList.toggle("active", tip === "robot");
+  document.getElementById("yonetici-robot-icerik").style.display = tip === "robot" ? "" : "none";
+  if (tip !== "robot") robotDurdur();
   document.getElementById("yonetici-alt-hizli").classList.toggle("active", tip === "hizli");
   document.getElementById("yonetici-hizli-icerik").style.display = tip === "hizli" ? "" : "none";
   if (tip !== "hizli") hizliDurdur();
@@ -4280,6 +4300,7 @@ function yoneticiAltSekmeSec(tip) {
   else if (tip === "cekilis") cekilisBaslat();
   else if (tip === "golge") golgeBaslat();
   else if (tip === "hizli") hizliBaslat();
+  else if (tip === "robot") robotBaslat();
   else { srDurumGoster(); trafikPaneliGoster(); botDurumuGoster(); pushDurumGoster(); buyumePaneliGoster(); bakimModuGoster(); guvenlikPaneliGoster(); guvenlikHaritasiGoster(); }
 }
 
@@ -4480,6 +4501,256 @@ function hizliIptal(sembol, mod) {
     alert((j && j.mesaj) || "İşlem tamamlandı.");
     hizliDurumYukle();
   }, function(e) { alert(e.message); });
+}
+
+// ==================== ROBOT - SADECE YONETICI ====================
+// Robot, Hizli Giris yardimcisi (sunucudaki program) icinde calisir. Bu bolum sadece durumu gosterir ve komut gonderir;
+// baglanti bilgileri Hizli Giris sekmesindekiyle ayni (hizliAyar / hizliIstek).
+var ROBOT = { zamanlayici: null, istekNo: 0, mesgul: false, son: null, imza: "" };
+
+function robotBaslat() {
+  ROBOT.imza = "";
+  robotDurumYukle();
+  if (ROBOT.zamanlayici) clearInterval(ROBOT.zamanlayici);
+  ROBOT.zamanlayici = setInterval(function() { if (!document.hidden && !ROBOT.mesgul) robotDurumYukle(); }, 8000);
+}
+function robotDurdur() {
+  if (ROBOT.zamanlayici) { clearInterval(ROBOT.zamanlayici); ROBOT.zamanlayici = null; }
+}
+function robotBaglantiYaz(ok, metin) {
+  var e = document.getElementById("robot-baglanti");
+  if (!e) return;
+  e.style.color = ok ? "#4ade80" : "#f87171";
+  e.textContent = "● " + metin;
+}
+function robotDurumYukle() {
+  if (hesapDurumu !== "admin") return;
+  var no = ++ROBOT.istekNo;
+  hizliIstek("/robot/durum", null, 10000).then(function(j) {
+    if (no !== ROBOT.istekNo) return;
+    if (!j || !j.ok) {
+      var m = (j && j._http === 401) ? "Gizli şifre yanlış." : (j && j._http === 403) ? "Bu site adresine izin verilmedi." :
+        (j && j._http === 404) ? "Yardımcı programın robot sürümü sunucuda yüklü değil." : ((j && j.mesaj) || "Bağlanamadı.");
+      robotBaglantiYaz(false, m);
+      return;
+    }
+    var sg = j.sorgu || {};
+    var sm = sg.ok === false ? (" · veri okunamıyor: " + (sg.mesaj || "")) : "";
+    robotBaglantiYaz(sg.ok !== false, "Bağlı · v" + (j.surum || "?") + sm);
+    ROBOT.son = j;
+    robotCiz(j);
+  }, function(e) {
+    if (no !== ROBOT.istekNo) return;
+    robotBaglantiYaz(false, e.message);
+  });
+}
+function robotOdaAdi(j, oda) {
+  return (j && j.odalar && j.odalar[oda] && j.odalar[oda].ad) || oda;
+}
+function robotAlan(k, ad, etiket, deger, yer) {
+  return '<div><div style="font-size:11px;color:#94a3b8;margin-bottom:3px">' + etiket + '</div>' +
+    '<input id="robot-i-' + k + '-' + ad + '" type="number" inputmode="decimal" step="any" min="0" value="' + htmlKacis(deger || "") + '" placeholder="' + (yer || "") + '" ' +
+    'style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #334155;background:#0c1424;color:#e2e8f0;font-size:15px"></div>';
+}
+function robotOdaDinamik(o) {
+  var t = o.oturum || {};
+  var net = parseFloat(t.net || "0");
+  var h = 'Açık pozisyon: <b style="color:#e2e8f0">' + o.acik + ' / ' + htmlKacis(String(o.maks_acik)) + '</b>';
+  if (t.baslangic) {
+    h += '<br>Oturum (' + htmlKacis((t.baslangic || "").slice(5, 16)) + '): <b style="color:#e2e8f0">' + t.acilan + '</b> ' + (o.mod === "golge" ? "girerdi" : "açıldı") +
+      ' · <b style="color:#4ade80">' + t.hedef + ' hedef</b> · <b style="color:#f87171">' + t.stop + ' stop</b> · net <b style="color:' + (net >= 0 ? "#4ade80" : "#f87171") + '">' +
+      (net >= 0 ? "+" : "") + hizliSayi(net, 2) + ' USDT</b> · stop zararı <b style="color:#e2e8f0">' + hizliSayi(t.zarar, 2) + '</b>' + (o.maks_zarar ? ' / ' + htmlKacis(o.maks_zarar) : '') + ' USDT' +
+      (o.maks_stop ? ' · stop sayısı ' + t.stop + ' / ' + htmlKacis(o.maks_stop) : '');
+  }
+  if (o.mod === "kapali" && o.durus_nedeni) h += '<br><span style="color:#fbbf24">Durma nedeni: ' + htmlKacis(o.durus_nedeni) + '</span>';
+  return h;
+}
+function robotCiz(j) {
+  var g = j.gun || {};
+  var net = parseFloat(g.net || "0");
+  var gunEl = document.getElementById("robot-gun");
+  var lm = j.limitler || {};
+  if (gunEl) {
+    gunEl.innerHTML = 'Bugün tüm odalar net: <b style="color:' + (net >= 0 ? "#4ade80" : "#f87171") + '">' + (net >= 0 ? "+" : "") + hizliSayi(net, 2) + ' USDT</b> · günlük toplam zarar sınırı -' + htmlKacis(g.limit || "?") + ' USDT' +
+      (g.limit_asildi ? ' · <b style="color:#f87171">sınır aşıldı, gerçek mod durduruldu</b>' : '') +
+      (j.anahtar_var === false ? '<br><b style="color:#f87171">Sunucudaki ayar dosyasında ROBOT_API_ANAHTARI yok, robot veriyi okuyamaz.</b>' : '') +
+      '<br><span style="font-size:11.5px;color:#64748b">Üst sınırlar: teminat ' + htmlKacis(lm.maks_teminat || "?") + ' USDT · kaldıraç ' + htmlKacis(String(lm.maks_kaldirac || "?")) + 'x · ' + htmlKacis(String(lm.maks_acik || "?")) +
+      ' açık pozisyon · Telegram ' + (j.telegram ? "açık" : "kapalı") + '</span>';
+  }
+  var odaEl = document.getElementById("robot-odalar");
+  var anahtarlar = Object.keys(j.odalar || {}).filter(function(k) { return /^[A-Z0-9_]{2,20}$/.test(k); });
+  var imza = JSON.stringify(anahtarlar.map(function(k) { var o = j.odalar[k]; return [k, o.mod, o.teminat, o.kaldirac, o.hedef_roi, o.maks_acik, o.maks_stop, o.maks_zarar]; }));
+  var aktifEl = document.activeElement;
+  var yaziyor = aktifEl && aktifEl.id && aktifEl.id.indexOf("robot-i-") === 0;
+  if (odaEl && imza !== ROBOT.imza && !yaziyor) {
+    ROBOT.imza = imza;
+    var h = "";
+    for (var i = 0; i < anahtarlar.length; i++) {
+      var k = anahtarlar[i], o = j.odalar[k];
+      var calisiyor = o.mod !== "kapali";
+      var renk = o.mod === "gercek" ? "#4ade80" : (o.mod === "golge" ? "#fbbf24" : "#94a3b8");
+      var ad = o.mod === "gercek" ? "Gerçek çalışıyor" : (o.mod === "golge" ? "Gölge çalışıyor" : "Durdu");
+      h += '<div style="background:#111827;border:1px solid ' + (o.mod === "gercek" ? "#166534" : "#1e293b") + ';border-radius:12px;padding:12px;margin-bottom:12px">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:14px;font-weight:700">' + htmlKacis(o.ad) + '</span>' +
+        '<span style="font-size:12px;font-weight:700;color:' + renk + '">● ' + ad + '</span></div>' +
+        '<div id="robot-dyn-' + k + '" style="font-size:12px;color:#94a3b8;margin-top:6px;line-height:1.6"></div>';
+      if (calisiyor) {
+        h += '<div style="font-size:12.5px;color:#cbd5e1;margin-top:8px;line-height:1.6">Teminat <b>' + htmlKacis(o.teminat) + ' USDT</b> · <b>' + htmlKacis(o.kaldirac) + 'x</b> · hedef ROI <b>%' + htmlKacis(o.hedef_roi || "5") + '</b> · en fazla <b>' + htmlKacis(o.maks_acik) +
+          '</b> pozisyon · en fazla stop: <b>' + (o.maks_stop ? htmlKacis(o.maks_stop) : "sınırsız") + '</b> · en fazla zarar: <b>' + (o.maks_zarar ? htmlKacis(o.maks_zarar) + " USDT" : "sınırsız") + '</b></div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' +
+          '<button class="bot-btn" onclick="robotModOda(\'' + k + '\',\'kapali\')" style="background:#422006;border-color:#d97706;color:#fde68a;font-weight:700">■ Durdur</button>';
+      } else {
+        h += '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px">' +
+          robotAlan(k, "teminat", "Teminat (USDT)", o.teminat, "") +
+          robotAlan(k, "kaldirac", "Kaldıraç (x)", o.kaldirac, "") +
+          robotAlan(k, "hedef_roi", "Hedef ROI (%)", o.hedef_roi, "") +
+          robotAlan(k, "maks_acik", "En fazla açık pozisyon", o.maks_acik, "") +
+          robotAlan(k, "maks_stop", "En fazla stop sayısı", o.maks_stop, "sınırsız") +
+          robotAlan(k, "maks_zarar", "En fazla stop zararı (USDT)", o.maks_zarar, "sınırsız") + '</div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' +
+          '<button class="bot-btn" onclick="robotBaslatOda(\'' + k + '\',\'gercek\')" style="background:#14532d;border-color:#16a34a;color:#bbf7d0;font-weight:700">▶ Başlat</button>' +
+          '<button class="bot-btn" onclick="robotBaslatOda(\'' + k + '\',\'golge\')" style="background:#422006;border-color:#d97706;color:#fde68a">Gölge başlat</button>' +
+          '<button class="bot-btn" onclick="robotAyarKaydet(\'' + k + '\')">Ayarları kaydet</button></div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">';
+      }
+      h += '<button class="bot-btn" onclick="robotBirak(\'' + k + '\',true)" style="background:#450a0a;border-color:#b91c1c;color:#fecaca">Bırak, hepsini kapat</button>' +
+        '<button class="bot-btn" onclick="robotBirak(\'' + k + '\',false)">Bırak, pozisyonlar açık</button></div></div>';
+    }
+    odaEl.innerHTML = h;
+  }
+  for (var d = 0; d < anahtarlar.length; d++) {
+    var de = document.getElementById("robot-dyn-" + anahtarlar[d]);
+    if (de) de.innerHTML = robotOdaDinamik(j.odalar[anahtarlar[d]]);
+  }
+  // --- robotun acik pozisyonlari ---
+  var pz = j.pozisyonlar || [];
+  var ph = '<div style="font-size:12px;color:#94a3b8;margin:4px 0 8px">Robotun açık pozisyonları (' + pz.length + ')</div>';
+  if (!pz.length) ph += '<div style="font-size:12px;color:#64748b;padding:10px;background:#111827;border:1px solid #1e293b;border-radius:10px">Şu an robotun açtığı pozisyon yok.</div>';
+  for (var a = 0; a < pz.length; a++) {
+    var p = pz[a];
+    var roi = (p.roi === null || p.roi === undefined) ? null : parseFloat(p.roi);
+    var rr = roi === null ? "#94a3b8" : (roi >= 0 ? "#4ade80" : "#f87171");
+    var yr = p.yon === "LONG" ? "#4ade80" : "#f87171";
+    ph += '<div style="background:#111827;border:1px solid ' + (p.sorun ? "#b45309" : "#1e293b") + ';border-radius:10px;padding:10px;margin-bottom:8px">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-weight:700">#' + htmlKacis(p.sembol) + ' <span style="font-size:11px;color:' + yr + '">' + htmlKacis(p.yon) + '</span> <span style="font-size:11px;color:#64748b">' + htmlKacis(robotOdaAdi(j, p.kaynak)) + ' · ' + htmlKacis(String(p.kaldirac || "")) + 'x</span></span>' +
+      '<span style="font-weight:700;color:' + rr + '">' + (roi === null ? "-" : (roi >= 0 ? "+" : "") + "%" + roi.toFixed(1)) + ' ROI</span></div>' +
+      '<div style="font-size:12px;color:' + (p.sorun ? "#fbbf24" : "#94a3b8") + ';margin:4px 0 6px">' + htmlKacis(p.durum) + '</div>' +
+      '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:2px 12px;font-size:12px;color:#94a3b8">' +
+      '<span>Giriş: <b style="color:#e2e8f0">' + htmlKacis(p.giris) + '</b></span><span>Anlık: <b style="color:#e2e8f0">' + htmlKacis(p.anlik_fiyat || "-") + '</b></span>' +
+      '<span>Hedef: <b style="color:#4ade80">' + htmlKacis(p.hedef) + '</b></span><span>Stop: <b style="color:#f87171">' + htmlKacis(p.stop) + '</b></span>' +
+      '<span>Ekleme: <b style="color:#60a5fa">' + (p.asama >= 1 ? "doldu" : htmlKacis(p.ekleme || "-")) + '</b></span><span>Teminat: <b style="color:#e2e8f0">' + htmlKacis(p.teminat || "-") + ' USDT</b></span>' +
+      '</div>' +
+      (/^[A-Z0-9]{2,20}$/.test(p.sembol) ? '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">' +
+        '<button class="bot-btn" onclick="robotIptal(\'' + p.sembol + '\',\'birak\')">Bırak</button>' +
+        '<button class="bot-btn" onclick="robotIptal(\'' + p.sembol + '\',\'kapat\')" style="background:#450a0a;border-color:#b91c1c;color:#fecaca">Kapat</button></div>' : '') +
+      '</div>';
+  }
+  var pEl = document.getElementById("robot-pozisyonlar");
+  if (pEl) pEl.innerHTML = ph;
+  // --- robot kayitlari (girdi / girerdi / atlandi) ---
+  var ky = j.kayitlar || [];
+  var kh = '<div style="font-size:12px;color:#94a3b8;margin:14px 0 6px">Robot kayıtları</div>';
+  if (!ky.length) kh += '<div style="font-size:12px;color:#64748b">Henüz yok.</div>';
+  for (var b = 0; b < Math.min(ky.length, 25); b++) {
+    var x = ky[b];
+    var sr = x.sonuc === "girdi" ? "#4ade80" : (x.sonuc === "girerdi" ? "#fbbf24" : "#94a3b8");
+    var sy = x.sonuc === "girdi" ? "GİRDİ" : (x.sonuc === "girerdi" ? "GİRERDİ (gölge)" : "ATLANDI");
+    var seviye = (x.sonuc !== "atlandi" && x.hedef) ? ' · hedef ' + htmlKacis(x.hedef) + ' · stop ' + htmlKacis(x.stop) : '';
+    kh += '<div style="font-size:12px;padding:6px 2px;border-bottom:1px solid #1e293b">' +
+      '<span style="color:#64748b">' + htmlKacis((x.zaman || "").slice(5, 16)) + '</span> · <b style="color:#e2e8f0">' + htmlKacis(x.sembol) + '</b> ' + htmlKacis(x.yon) +
+      ' <span style="color:#64748b">' + htmlKacis(robotOdaAdi(j, x.oda)) + '</span> · <b style="color:' + sr + '">' + sy + '</b>' +
+      (x.sonuc === "atlandi" ? ' <span style="color:#94a3b8">— ' + htmlKacis(x.neden || "") + '</span>' : htmlKacis(seviye)) + '</div>';
+  }
+  var kEl = document.getElementById("robot-kayitlar");
+  if (kEl) kEl.innerHTML = kh;
+  // --- robotun kapanan pozisyonlari ---
+  var gc = j.robot_gecmis || [];
+  var gh = '<div style="font-size:12px;color:#94a3b8;margin:14px 0 6px">Robotun son kapanan pozisyonları</div>';
+  if (!gc.length) gh += '<div style="font-size:12px;color:#64748b">Henüz yok.</div>';
+  for (var c = 0; c < gc.length; c++) {
+    var y = gc[c], nr = parseFloat(y.net) >= 0 ? "#4ade80" : "#f87171";
+    gh += '<div style="display:flex;justify-content:space-between;font-size:12px;padding:5px 2px;border-bottom:1px solid #1e293b"><span style="color:#94a3b8">' + htmlKacis((y.zaman || "").slice(5, 16)) +
+      ' · <b style="color:#e2e8f0">' + htmlKacis(y.sembol) + '</b> ' + htmlKacis(y.yon) + ' <span style="color:#64748b">' + htmlKacis(robotOdaAdi(j, y.oda)) + '</span></span>' +
+      '<span style="font-weight:700;color:' + nr + '">' + htmlKacis(String(y.sonuc || "").toUpperCase()) + ' ' + (parseFloat(y.net) >= 0 ? "+" : "") + hizliSayi(y.net, 2) + ' USDT</span></div>';
+  }
+  var gEl = document.getElementById("robot-gecmis");
+  if (gEl) gEl.innerHTML = gh;
+  var ol = j.olaylar || [];
+  var oEl = document.getElementById("robot-olaylar");
+  if (oEl && !oEl.querySelector("details[open]")) {
+    oEl.innerHTML = '<details style="margin-top:14px"><summary style="font-size:12px;color:#94a3b8;cursor:pointer">Yardımcı programın son olayları (' + ol.length + ')</summary><pre style="white-space:pre-wrap;font-size:11px;color:#94a3b8;background:#0c1424;border:1px solid #1e293b;border-radius:8px;padding:8px;max-height:300px;overflow:auto">' + htmlKacis(ol.slice().reverse().join("\n")) + '</pre></details>';
+  }
+}
+function robotKomut(yol, govde) {
+  ROBOT.mesgul = true;
+  return hizliIstek(yol, govde, 60000).then(function(j) {
+    ROBOT.mesgul = false;
+    ROBOT.imza = "";
+    if (!j || !j.ok) { alert((j && j.mesaj) || "İşlem yapılamadı."); }
+    else if (j.mesaj && yol !== "/robot/ayar") { alert(j.mesaj); }
+    robotDurumYukle();
+    return j;
+  }, function(e) { ROBOT.mesgul = false; alert(e.message); });
+}
+function robotFormOku(oda) {
+  var alanlar = ["teminat", "kaldirac", "hedef_roi", "maks_acik", "maks_stop", "maks_zarar"], g = {}, bos = false;
+  for (var i = 0; i < alanlar.length; i++) {
+    var el = document.getElementById("robot-i-" + oda + "-" + alanlar[i]);
+    if (!el) return null;
+    g[alanlar[i]] = (el.value || "").trim().replace(",", ".");
+  }
+  if (!(parseFloat(g.teminat) > 0)) { alert("Teminat sıfırdan büyük bir sayı olmalı."); return null; }
+  if (!(parseInt(g.kaldirac, 10) >= 1)) { alert("Kaldıraç 1 veya daha büyük bir tam sayı olmalı."); return null; }
+  if (!(parseFloat(g.hedef_roi) >= 1 && parseFloat(g.hedef_roi) <= 50)) { alert("Hedef ROI 1 ile 50 arasında bir sayı olmalı."); return null; }
+  if (!(parseInt(g.maks_acik, 10) >= 1)) { alert("En fazla açık pozisyon 1 veya daha büyük olmalı."); return null; }
+  return g;
+}
+function robotBaslatOda(oda, mod) {
+  if (hesapDurumu !== "admin" || !/^[A-Z0-9_]{2,20}$/.test(oda)) return;
+  var g = robotFormOku(oda);
+  if (!g) return;
+  var ad = robotOdaAdi(ROBOT.son, oda);
+  var ozet = "teminat " + g.teminat + " USDT, " + g.kaldirac + "x izole, hedef ROI %" + g.hedef_roi + ", en fazla " + g.maks_acik + " açık pozisyon, en fazla stop: " + (g.maks_stop || "sınırsız") + ", en fazla stop zararı: " + (g.maks_zarar ? g.maks_zarar + " USDT" : "sınırsız");
+  var soru = mod === "gercek"
+    ? ad + " robotu GERÇEK emirle başlatılacak. Durdurana kadar gelen her veriye girer: " + ozet + ". Başlatılsın mı?"
+    : ad + " robotu GÖLGE modda başlatılacak (gerçek emir verilmez): " + ozet + ". Başlatılsın mı?";
+  if (!confirm(soru)) return;
+  g.oda = oda; g.mod = mod; g.onay = (mod === "gercek");
+  robotKomut("/robot/ayar", g);
+}
+function robotAyarKaydet(oda) {
+  if (hesapDurumu !== "admin" || !/^[A-Z0-9_]{2,20}$/.test(oda)) return;
+  var g = robotFormOku(oda);
+  if (!g) return;
+  g.oda = oda;
+  robotKomut("/robot/ayar", g);
+}
+function robotModOda(oda, mod) {
+  if (hesapDurumu !== "admin" || !/^[A-Z0-9_]{2,20}$/.test(oda)) return;
+  if (mod === "kapali" && !confirm(robotOdaAdi(ROBOT.son, oda) + " robotu durdurulacak. Yeni pozisyon açmaz, açık pozisyonlar robotta yönetilmeye devam eder. Emin misin?")) return;
+  robotKomut("/robot/ayar", { oda: oda, mod: mod });
+}
+function robotBirak(oda, hepsiniKapat) {
+  if (hesapDurumu !== "admin" || !/^[A-Z0-9_]{2,20}$/.test(oda)) return;
+  var ad = robotOdaAdi(ROBOT.son, oda);
+  var soru = hepsiniKapat
+    ? ad + " robotu durdurulacak ve bu odanın robot pozisyonlarının HEPSİ piyasa fiyatından kapatılacak. Emin misin?"
+    : ad + " robotu durdurulacak. Pozisyonlar ve Binance'teki hedef/stop emirleri yerinde kalacak, robot artık onlara dokunmayacak. Emin misin?";
+  if (!confirm(soru)) return;
+  robotKomut("/robot/birak", { oda: oda, hepsini_kapat: !!hepsiniKapat });
+}
+function robotPanik() {
+  if (hesapDurumu !== "admin") return;
+  if (!confirm("Tüm robotlar durdurulacak ve robotun açtığı BÜTÜN pozisyonlar piyasa fiyatından kapatılacak. Emin misin?")) return;
+  robotKomut("/robot/panik", {});
+}
+function robotIptal(sembol, mod) {
+  if (hesapDurumu !== "admin" || !/^[A-Z0-9]{2,20}$/.test(sembol)) return;
+  var soru = mod === "kapat"
+    ? sembol + " pozisyonu piyasa fiyatından KAPATILACAK ve robotun hedef/stop/ekleme emirleri silinecek. Emin misin?"
+    : sembol + " için robot emir göndermeyi bırakacak. Pozisyon ve Binance'teki emirler olduğu gibi kalacak. Emin misin?";
+  if (!confirm(soru)) return;
+  robotKomut("/iptal", { sembol: sembol, mod: mod });
 }
 
 // ---- Veriler sekmesindeki karttan: onay penceresi ----
