@@ -458,7 +458,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
   <div class="tab" onclick="sekmeAc('gecmis',this)" data-tam-erisim="1">Gecmis</div>
   <div class="tab" onclick="sekmeAc('rapor',this)" data-tam-erisim="1">Gunluk Rapor</div>
   <div class="tab" onclick="sekmeAc('piyasa',this)" data-tam-erisim="1">Piyasa</div>
-  <div class="tab" onclick="sekmeAc('analiz',this)" data-tam-erisim="1">Analiz</div>
+  <!-- Analiz sekmesi gizlendi (geri acmak icin bu satiri yorumdan cikarin): <div class="tab" onclick="sekmeAc('analiz',this)" data-tam-erisim="1">Analiz</div> -->
   <div class="tab" onclick="sekmeAc('balina',this)" data-tam-erisim="1">Balina Takip</div>
   <div class="tab" onclick="sekmeAc('haberler',this)" data-tam-erisim="1">Haberler</div>
   <div class="tab" onclick="sekmeAc('rehber',this)">Nasıl Kullanılır</div>
@@ -1814,9 +1814,8 @@ function sohbetGonder() {
   if (!metin) return;
 
   if (/^\/analiz\b/i.test(metin)) {
-    var sembolKismi = metin.replace(/^\/analiz\s*/i, "");
+    // /analiz komutu kapatildi (Analiz sekmesi gizli). Geri acmak icin: coinAnaliziBaslat(metin.replace(/^\/analiz\s*/i, "")) cagrisini ekleyin.
     input.value = "";
-    coinAnaliziBaslat(sembolKismi);
     return;
   }
 
